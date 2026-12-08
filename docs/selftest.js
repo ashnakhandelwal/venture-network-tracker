@@ -33,7 +33,7 @@
   let probe; const tok = (name) => { if (!probe) { probe = document.createElement('i'); probe.hidden = true; document.body.append(probe); } probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
   checks.push({ name: 'day-tokens', run: ({ theme }) => theme !== 'day' || (getComputedStyle(document.body).backgroundColor === 'rgb(246, 246, 243)' && tok('--acc') === 'rgb(0, 56, 255)') || 'day page ' + getComputedStyle(document.body).backgroundColor + ' acc ' + tok('--acc') });
   checks.push({ name: 'night-tokens', run: ({ theme }) => theme !== 'night' || (getComputedStyle(document.body).backgroundColor === 'rgb(11, 13, 16)' && tok('--acc') === 'rgb(255, 176, 32)') || 'night page ' + getComputedStyle(document.body).backgroundColor + ' acc ' + tok('--acc') });
-  checks.push({ name: 'theme-toggle', run: ({ theme }) => { const b = document.getElementById('themeBtn'); return (!!b && b.getAttribute('aria-pressed') === String(theme === 'night')) || 'toggle missing or aria-pressed wrong'; } });
+  checks.push({ name: 'theme-toggle', run: ({ theme }) => { const b = document.getElementById('themeBtn'); const want = 'Switch to ' + (theme === 'night' ? 'day' : 'night') + ' theme'; return (!!b && !b.hasAttribute('aria-pressed') && b.getAttribute('aria-label') === want) || 'toggle label "' + (b && b.getAttribute('aria-label')) + '" pressed=' + (b && b.getAttribute('aria-pressed')); } });
   checks.push({ name: 'theme-attr', run: ({ theme }) => document.documentElement.dataset.theme === theme || 'data-theme=' + document.documentElement.dataset.theme });
 
   const DATE = /^([A-Z][a-z]{2} \d{1,2}, \d{4}|\d{4}-\d{2}-\d{2})$/;
@@ -52,6 +52,12 @@
   checks.push({ name: 'one-highlight', run: ({ view }) => { const ids = (CH[view] || []).concat(view.startsWith('company-') ? ['cHist'] : []); for (const id of ids) { const n = document.querySelectorAll('#' + id + ' .hl').length; if (n !== 1) return '#' + id + ' has ' + n + ' .hl'; } return true; } });
 
   checks.push({ name: 'netcard', run: ({ view }) => { if (view !== 'feed') return true; const c = app().querySelector('.netcard canvas'); if (!c) return 'no .netcard canvas'; const n = window.__netcard; if (!n || n.labels.length !== 3) return 'labels ' + (n && n.labels.length); if (matchMedia('(prefers-reduced-motion: reduce)').matches && n.frames !== 1) return 'reduced motion drew ' + n.frames + ' frames'; const r = c.getBoundingClientRect(); return (r.width > 120 && r.height >= 200) || 'canvas ' + r.width + 'x' + r.height; } });
+
+  const lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x = x / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  checks.push({ name: 'tape-contrast', run: () => { const a = document.querySelector('.tape a'); if (!a) return true; const r = contrast(getComputedStyle(a).color, getComputedStyle(document.querySelector('.tape')).backgroundColor); return r >= 4.5 || 'tape text ' + r.toFixed(2) + ':1'; } });
+  checks.push({ name: 'flat-neutral', run: () => { const e = [...app().querySelectorAll('.up, .dn')].find((x) => /■ 0/.test(x.textContent)); return !e || '"' + e.textContent.trim() + '" coloured ' + e.className; } });
+  checks.push({ name: 'empty-only-when-empty', run: ({ view }) => { if (view !== 'feed') return true; const fe = document.getElementById('fe'), rows = document.querySelectorAll('#fb tr').length; return (fe.hidden === rows > 0) || 'empty message hidden=' + fe.hidden + ' with ' + rows + ' rows'; } });
 
   const go = async (hash, ms) => {
     if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange'));
@@ -84,6 +90,9 @@
         }
       }
     }
+    await go('#network', 1500);
+    const pb = document.getElementById('nPlay');
+    if (pb) { pb.click(); await wait(500); window.setTheme ? window.setTheme(document.documentElement.dataset.theme, false) : 0; await wait(300); const v0 = document.getElementById('nAs').value; await wait(800); const v1 = document.getElementById('nAs').value; if (v0 !== v1) failures.push('play-timer @ network: slider still moving after re-render (' + v0 + ' -> ' + v1 + ')'); }
     const res = { pass: failures.length === 0, failures, checked };
     console.table(failures.length ? failures : [{ pass: true, checked }]);
     const pre = document.createElement('pre');

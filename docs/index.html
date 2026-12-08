@@ -180,7 +180,7 @@ main{counter-reset:fig}
 .tape{overflow:hidden;border-bottom:1px solid var(--line);background:var(--sunk);font:500 12px/34px var(--sans);white-space:nowrap}
 .tape>div{display:inline-flex;gap:30px;padding-left:30px;animation:tape 90s linear infinite}
 .tape:hover>div{animation-play-state:paused}
-.tape a{color:var(--ink3);text-decoration:none}.tape a:hover{color:var(--ink)}
+.tape a{color:var(--ink2);text-decoration:none}.tape a:hover{color:var(--ink)}
 .tape a b{color:var(--ink);font-weight:500;letter-spacing:.03em}.tape a em{font-style:normal;color:var(--acc)}
 .tape a i{display:inline-block;width:7px;height:7px;background:var(--c);margin-right:8px;vertical-align:0}
 @keyframes tape{to{transform:translateX(-50%)}}
@@ -211,7 +211,7 @@ main{counter-reset:fig}
 <aside aria-label="Views"><div class="brand"><i></i>Venture network tracker</div><div id="side"></div>
 <div class="stamp" id="stamp"><b>SAMPLE</b><br>Every company, fund and article here is fictional. Numbers are computed from those rows.</div></aside>
 <div>
-<div class="top"><span class="crumb" id="crumb">/feed</span><button class="themebtn" id="themeBtn" type="button" aria-pressed="false"><i></i><span>Night</span></button><button class="kbtn" id="kbtn" type="button" aria-label="Search">⌕ <span>Search companies, funds, views</span><kbd>⌘K</kbd></button></div>
+<div class="top"><span class="crumb" id="crumb">/feed</span><button class="themebtn" id="themeBtn" type="button" aria-label="Switch to night theme"><i></i><span>Night</span></button><button class="kbtn" id="kbtn" type="button" aria-label="Search">⌕ <span>Search companies, funds, views</span><kbd>⌘K</kbd></button></div>
 <div class="tape" id="tape" aria-label="Latest rounds"></div><nav class="mnav" id="mnav" aria-label="Views"></nav>
 <main><div id="app"></div></main>
 </div></div>
@@ -221,12 +221,12 @@ main{counter-reset:fig}
 (async()=>{
 const $s=(id)=>document.getElementById(id);
 const pickTheme=()=>{let t=null;try{t=localStorage.getItem('vnt-theme')}catch(e){}if(t==='day'||t==='night')return t;try{return matchMedia('(prefers-color-scheme: dark)').matches?'night':'day'}catch(e){return 'day'}};
-const paintTheme=(t)=>{document.documentElement.dataset.theme=t;const b=$s('themeBtn');if(b){b.setAttribute('aria-pressed',String(t==='night'));b.querySelector('span').textContent=t==='night'?'Day':'Night';b.title='Switch to '+(t==='night'?'day':'night')+' theme'}};
+const paintTheme=(t)=>{document.documentElement.dataset.theme=t;const b=$s('themeBtn');if(b){b.querySelector('span').textContent=t==='night'?'Day':'Night';b.title='Switch to '+(t==='night'?'day':'night')+' theme';b.setAttribute('aria-label',b.title)}};
 paintTheme(pickTheme());
 // =====================================================================  data: real rounds from data.json, else the fictional sample market
 const LIVE=/[?&]nodata/.test(location.search)?null:await fetch('data.json',{cache:'no-cache'}).then((r)=>r.ok?r.json():null).catch(()=>null);
 document.documentElement.dataset.mode=LIVE?'live':'sample';
-const TODAY=LIVE?LIVE.as_of:'2026-12-08';
+const TODAY=(/[?&]today=(\d{4}-\d{2}-\d{2})/.exec(location.search)||[])[1]||(LIVE?LIVE.as_of:'2026-12-08');// ?today= lets the self-test try a quiet week
 let seed=20261208;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(2*Math.PI*rnd());
 const SECTORS=LIVE?LIVE.sectors:['AI infrastructure','Developer tools','Fintech','Health','Climate','Robotics','Defense','Consumer','Logistics'];
@@ -404,7 +404,7 @@ const startNetCard=(id)=>{const el=$(id);if(!el)return;const c=el.querySelector(
    if(night){const g=x.createRadialGradient(X,Y,0,X,Y,s*3.5);g.addColorStop(0,hot?'rgba(255,190,80,.7)':'rgba(170,195,255,.45)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(X,Y,s*3.5,0,6.29);x.fill()}
    x.fillStyle=hot?(night?'#ffd27a':'#0038ff'):(night?'#dfe7ff':'#3b4049');x.fillRect(X-s/2,Y-s/2,s,s)});
   x.globalCompositeOperation='source-over';x.font='600 11px Geist, sans-serif';x.fillStyle=night?'#eef1f5':'#121418';
-  const placed=[];st.labels=[];for(let i=0;i<Math.min(3,P.length);i++){const [X,Y]=pos(P[i],t),name=FI[P[i].k].name,w=x.measureText(name).width;
+  const placed=[];st.labels=[];for(let i=0;i<Math.min(3,P.length);i++){const [X,Y]=pos(P[i],t);let name=FI[P[i].k].name;while(name.length>4&&x.measureText(name).width>W-16)name=name.slice(0,-2).trimEnd()+'…';const w=x.measureText(name).width;
    for(const [dx,dy] of [[8,-6],[8,12],[-w-8,-6],[-w-8,12],[8,26],[-w-8,26]]){const bx=Math.max(4,Math.min(W-w-4,X+dx)),by=Math.max(12,Math.min(H-28,Y+dy));
     if(placed.every(([px,py,pw])=>bx+w<px-4||bx>px+pw+4||Math.abs(by-py)>13)){placed.push([bx,by,w]);x.lineJoin='round';x.lineWidth=4;x.strokeStyle=night?'#11151a':'#ffffff';x.strokeText(name,bx,by);x.fillText(name,bx,by);st.labels.push(name);break}}}
   st.frames++;if(!RM&&vis)raf=requestAnimationFrame(frame)};
@@ -429,7 +429,7 @@ const V={};const ST={feed:{q:'',sector:'',stage:'',sort:'date',dir:-1,page:0,win
 V.feed={crumb:'/feed',html(){const week=rounds.filter((r)=>r.date>addD(TODAY,-8));const wsum=week.reduce((s,r)=>s+r.amount,0);const big=[...week].sort((a,b)=>b.amount-a.amount)[0];
  const firstPairs=week.reduce((s,r)=>{let n=0;for(let i=0;i<r.inv.length;i++)for(let j=i+1;j<r.inv.length;j++){const e=G.edges.get(ek(r.inv[i],r.inv[j]));if(e&&e.rounds[0]===r)n++}return s+n},0);
  const prevW=rounds.filter((r)=>r.date>addD(TODAY,-15)&&r.date<=addD(TODAY,-8));const psum=prevW.reduce((s,r)=>s+r.amount,0);
- return `<div class="hd hd-net"><div><h1>${money(wsum)} raised in ${week.length} rounds this week; <em>${esc(big.company)}</em> led with ${money(big.amount)}</h1><p class="lede">Every round from the four sources, deduplicated, matched to known funds and scored. ${rounds.filter((r)=>r.date>lastVisit).length} are new this week, marked <span class="tag a">new</span>.</p></div>${netCard('netFeed')}
+ return `<div class="hd hd-net"><div><h1>${big?`${money(wsum)} raised in ${week.length} round${week.length===1?'':'s'} this week; <em>${esc(big.company)}</em> led with ${money(big.amount)}`:(()=>{const L=rounds[rounds.length-1];return L?`No new rounds this week; the latest was <em>${esc(L.company)}</em>, ${money(L.amount)} on ${fmtDay(L.date)}`:'No rounds yet'})()}</h1><p class="lede">Every round from the four sources, deduplicated, matched to known funds and scored. ${rounds.filter((r)=>r.date>lastVisit).length} are new this week, marked <span class="tag a">new</span>.</p></div>${netCard('netFeed')}
  ${figs([[money(wsum),'this week',1,dlt(wsum,psum,'vs last week')],[week.length,'rounds',0,dlt(week.length,prevW.length,'vs last week')],[firstPairs,'first-time pairings'],[rounds.length,'rounds on file']])}</div>
  ${card('Capital announced per month',`<div class="fig" id="fWeek" style="min-height:230px"><svg role="img" aria-label="Capital announced per month, last 24 months"></svg></div><div class="legend"><span>${mk('var(--ink2)')}Monthly total</span><span>${mk('var(--acc)')}This month so far</span><span><i class="ln"></i>3-month average</span></div>`,'Last 24 months, every source. Hover a month for its largest rounds.')}
  <section class="card flush"><div class="ch"><div class="tools" style="flex:1"><input class="grow" id="fq" type="search" placeholder="Filter by company, fund, country" value="${esc(ST.feed.q)}" aria-label="Filter rounds">
@@ -556,7 +556,7 @@ V.network={crumb:'/network',html(){const n=ST.net;return `<div class="hd"><div><
  $('nAs').oninput=(e)=>{n.asOf=MONTHS[+e.target.value];upd()};$('nSec').onchange=(e)=>{n.sector=e.target.value;upd()};$('pa').onchange=upd;$('pb').onchange=upd;
  $('nTie').onclick=(e)=>{const b=e.target.closest('[data-t]');if(!b)return;n.ties=+b.dataset.t;$('nTie').querySelectorAll('button').forEach((x)=>x.setAttribute('aria-pressed',x===b));draw()};
  $('nLab').onclick=(e)=>{n.labels=!n.labels;e.target.setAttribute('aria-pressed',n.labels);draw()};
- $('nPlay').onclick=(e)=>{if(play){clearInterval(play);play=0;e.target.textContent='▶ Play';return}let i=0;e.target.textContent='❚❚ Pause';play=setInterval(()=>{if(!$('nAs')){clearInterval(play);return}$('nAs').value=i;n.asOf=MONTHS[i];upd();if(++i>=MONTHS.length){clearInterval(play);play=0;e.target.textContent='▶ Play'}},matchMedia('(prefers-reduced-motion: reduce)').matches?20:220)};
+ $('nPlay').onclick=(e)=>{if(play){clearInterval(play);play=0;e.target.textContent='▶ Play';return}let i=0;e.target.textContent='❚❚ Pause';obs.push({disconnect:()=>{clearInterval(play);play=0}});play=setInterval(()=>{if(!$('nAs')){clearInterval(play);return}$('nAs').value=i;n.asOf=MONTHS[i];upd();if(++i>=MONTHS.length){clearInterval(play);play=0;e.target.textContent='▶ Play'}},matchMedia('(prefers-reduced-motion: reduce)').matches?20:220)};
  side();draw()}};
 document.addEventListener('click',(e)=>{const f=e.target.closest('[data-focus]');if(f){ST.net.focus=f.dataset.focus}const c=e.target.closest('[data-cmp]');if(c&&!ST.cmp.includes(c.dataset.cmp)){ST.cmp=[c.dataset.cmp,...ST.cmp].slice(0,3)}});
 
@@ -591,7 +591,7 @@ V.pulse={crumb:'/pulse',html(){const secs=SECTORS.filter((s)=>bySQ[s]).map((s)=>
  return `<div class="hd"><div><h1>${r0?`<em>${esc(r0[0])}</em> money ${momentum[r0[0]]>=0?'up':'down'} ${Math.abs(Math.round(momentum[r0[0]]*100))}% half on half, the fastest established sector`:'Market pulse'}</h1><p class="lede">Money announced by sector each quarter, ${QS[0]} to ${QS[7]} (the last quarter is still open). Momentum compares the last two quarters with the two before; sectors with under $15M earlier show as new money.</p></div>
  ${figs([[money(tot[7]),QS[7]+' so far',1],[money(tot[6]),QS[6]],[(ch>=0?'+':'')+Math.round(ch*100)+'%','half on half'],[rec.length,'rounds, 90 days']])}</div>
  ${card('Capital by quarter',`<div class="fig" id="qChart" style="min-height:300px"><svg role="img" aria-label="Capital by quarter and sector"></svg></div><div class="chips" style="margin-top:8px">${secs.map(([s])=>`<span class="tag">${mk(sc(s))}${esc(s)}</span>`).join('')}</div>`)}
- <div class="g73">${card('Every sector, quarter by quarter',`<div class="scroll"><table class="heat"><thead><tr><th>Sector</th>${QS.map((q)=>`<th>${q.slice(2).replace(' ','<br>')}</th>`).join('')}<th>Momentum</th></tr></thead><tbody>${secs.map(([s,v])=>`<tr><th scope="row">${mk(sc(s))}${esc(s)}</th>${v.map((x,i)=>{const t=Math.round(x/mx*100);return `<td class="hc" style="--t:${t}%;color:${t>48?'var(--onacc)':'var(--ink2)'}" title="${esc(s)}, ${QS[i]}: ${money(x)}">${x?money(x):'–'}</td>`}).join('')}<td class="mo ${momentum[s]==null?'':momentum[s]>=0?'up':'dn'}">${momentum[s]==null?'new money':chg(momentum[s]*100)}</td></tr>`).join('')}</tbody></table></div><div class="legend"><span class="m">$0</span><i class="ramp"></i><span class="m">${money(mx)}</span><span>One scale for every cell; the last quarter is still open.</span></div>`,'Money announced per sector per quarter. Darker means more.')}
+ <div class="g73">${card('Every sector, quarter by quarter',`<div class="scroll"><table class="heat"><thead><tr><th>Sector</th>${QS.map((q)=>`<th>${q.slice(2).replace(' ','<br>')}</th>`).join('')}<th>Momentum</th></tr></thead><tbody>${secs.map(([s,v])=>`<tr><th scope="row">${mk(sc(s))}${esc(s)}</th>${v.map((x,i)=>{const t=Math.round(x/mx*100);return `<td class="hc" style="--t:${t}%;color:${t>48?'var(--onacc)':'var(--ink2)'}" title="${esc(s)}, ${QS[i]}: ${money(x)}">${x?money(x):'–'}</td>`}).join('')}<td class="mo ${momentum[s]==null||Math.round(momentum[s]*100)===0?'':momentum[s]>0?'up':'dn'}">${momentum[s]==null?'new money':chg(momentum[s]*100)}</td></tr>`).join('')}</tbody></table></div><div class="legend"><span class="m">$0</span><i class="ramp"></i><span class="m">${money(mx)}</span><span>One scale for every cell; the last quarter is still open.</span></div>`,'Money announced per sector per quarter. Darker means more.')}
  <div class="stk">${card('Most active funds, 90 days',bars(Object.entries(act).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,n])=>[fl(k),n]),(v)=>v+' rounds'))}${card('Stage mix, last two quarters',bars(stageMix.filter((x)=>x[1]),(v)=>v+' rounds'))}</div></div>`},
  after(){fig('qChart',(s,w,h)=>{const secs=SECTORS.filter((x)=>bySQ[x]);{const q=QS[QS.length-1],t=secs.reduce((a,x)=>a+bySQ[x][q],0),n=secs.filter((x)=>bySQ[x][q]>0).length;readout(s.parentNode,`${q} so far · <b>${money(t)}</b> across ${n} sector${n===1?'':'s'}`,true)}const m={l:6,r:6,t:26,b:24};const bw=(w-m.l-m.r)/QS.length;const tot=QS.map((q)=>secs.reduce((a,x)=>a+bySQ[x][q],0));const mx=Math.max(...tot);const Y=(v)=>(h-m.t-m.b)*v/mx;
   s.innerHTML=QS.map((q,i)=>{let y=h-m.b;const x=m.l+i*bw+bw*.14,bwid=bw*.72;const L=i===QS.length-1;return (L?'<g class="hl">':'')+secs.map((sx)=>{const hh=Y(bySQ[sx][q]);y-=hh;return hh>0?`<rect x="${x}" y="${y}" width="${bwid}" height="${Math.max(hh-2,0.5)}" fill="${sc(sx)}" fill-opacity="${L?1:.82}"><title>${esc(sx)} ${q}: ${money(bySQ[sx][q])}</title></rect>`:''}).join('')+(L?'</g>':'')+`<text class="${i===QS.length-1?'a':'k'}" x="${x+bwid/2}" y="${y-7}" text-anchor="middle">${money(tot[i])}</text><text x="${x+bwid/2}" y="${h-5}" text-anchor="middle">${w<560?q.slice(2):q}</text>`}).join('')+`<line x1="0" x2="${w}" y1="${h-m.b}" y2="${h-m.b}" stroke="var(--ink)"/>`})}};
@@ -630,7 +630,7 @@ V.digest={crumb:'/digest',html(){const week=rounds.filter((r)=>r.date>addD(TODAY
  const rising=Object.entries(momentum).filter((x)=>x[1]!=null).sort((a,b)=>b[1]-a[1])[0];const newP=[];for(const r of week)for(let i=0;i<r.inv.length;i++)for(let j=i+1;j<r.inv.length;j++){const e=G.edges.get(ek(r.inv[i],r.inv[j]));if(e&&e.rounds[0]===r)newP.push([r.inv[i],r.inv[j],r])}
  const watchC=Object.values(companies).filter((c)=>!week.includes(c.last)).sort((a,b)=>SK(b)-SK(a)).slice(0,3);
  return `<article class="digest"><p class="small m">weekly digest · week ending ${fmtDay(TODAY)} · ${LIVE?'live edition':'sample edition'}</p><h1>${money(wsum)} across ${week.length} rounds; ${topF?esc(FI[topF[0]].name)+' was the busiest fund':'a quiet week'}</h1><div class="rule"><i></i><s></s></div>
- <p>The largest raise was ${cl(companies[week[0].cs])}’s ${money(week[0].amount)} ${esc(week[0].stage)}${week[0].lead?', led by '+fl(week[0].lead):''}.${topF?` ${esc(FI[topF[0]].name)} joined ${topF[1]} of the ${week.length} rounds.`:''}</p>
+ <p>${week.length?`The largest raise was ${cl(companies[week[0].cs])}’s ${money(week[0].amount)} ${esc(week[0].stage)}${week[0].lead?', led by '+fl(week[0].lead):''}.${topF?` ${esc(FI[topF[0]].name)} joined ${topF[1]} of the ${week.length} rounds.`:''}`:'No rounds were announced this week.'}</p>
  <h2>The rounds</h2><ul>${week.map((r)=>`<li>${cl(companies[r.cs])} (${esc(r.sector)}${r.country?', '+esc(r.country):''}): <span class="m">${money(r.amount)}</span> ${esc(r.stage)}${r.lead?', led by '+fl(r.lead):', investors not yet named'}${r.inv.length>1?' with '+r.inv.slice(1).map(fl).join(', '):''}.</li>`).join('')}</ul>
  <h2>New pairings</h2><p>${newP.length?newP.slice(0,5).map(([a,b,r])=>`${fl(a)} and ${fl(b)} invested together for the first time, in ${cl(companies[r.cs])}`).join('. ')+'.':'No first-time pairings this week.'}</p>
  <h2>Sector to watch</h2><p>${rising?`${esc(rising[0])} money is up ${Math.round(rising[1]*100)}% over the last two quarters versus the two before.`:'No sector has enough history yet.'}</p>
