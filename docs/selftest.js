@@ -36,6 +36,11 @@
   checks.push({ name: 'theme-toggle', run: ({ theme }) => { const b = document.getElementById('themeBtn'); return (!!b && b.getAttribute('aria-pressed') === String(theme === 'night')) || 'toggle missing or aria-pressed wrong'; } });
   checks.push({ name: 'theme-attr', run: ({ theme }) => document.documentElement.dataset.theme === theme || 'data-theme=' + document.documentElement.dataset.theme });
 
+  const DATE = /^([A-Z][a-z]{2} \d{1,2}, \d{4}|\d{4}-\d{2}-\d{2})$/;
+  const ownText = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+  checks.push({ name: 'figures-sans', run: () => { const b = [...app().querySelectorAll('.figs b')].find((x) => { const f = getComputedStyle(x).fontFamily; return !/^"?Geist/.test(f) || /Mono/.test(f); }); return !b || 'figure "' + b.textContent + '" in ' + getComputedStyle(b).fontFamily; } });
+  checks.push({ name: 'dates-mono', run: () => { const el = [...app().querySelectorAll('*')].find((x) => DATE.test(ownText(x)) && !/Mono/.test(getComputedStyle(x).fontFamily)); return !el || 'date "' + ownText(el) + '" in ' + el.tagName.toLowerCase() + '.' + el.className + ' is not mono'; } });
+
   const go = async (hash, ms) => {
     if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange'));
     else location.hash = hash;
