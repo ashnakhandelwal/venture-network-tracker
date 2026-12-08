@@ -1,0 +1,54 @@
+# Venture network tracker theme for Streamlit (tested on 1.68).
+# Deep-sea ground, white ink, sky for data, pink for the one thing to look at,
+# mint and sand for clusters and secondary series. Matches the clickable prototype.
+
+[theme]
+base = "dark"
+primaryColor = "#ff5c8a"
+backgroundColor = "#0a2540"
+secondaryBackgroundColor = "#0e2f50"
+textColor = "#ffffff"
+linkColor = "#8fd3ff"
+linkUnderline = false
+borderColor = "#1f4a72"
+dataframeBorderColor = "#1f4a72"
+dataframeHeaderBackgroundColor = "#071b30"
+dataframeHeaderTextColor = "#a9c1da"
+showWidgetBorder = true
+codeBackgroundColor = "#071b30"
+codeTextColor = "#8fd3ff"
+
+font = "Hanken Grotesk:https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap, sans-serif"
+headingFont = "Hanken Grotesk, sans-serif"
+codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap, monospace"
+baseFontSize = 16
+headingFontWeights = [300, 600, 600, 600, 600, 600]
+headingFontSizes = ["2.75rem", "1.25rem", "1.0625rem", "1rem"]
+metricValueFontSize = "2.25rem"
+metricValueFontWeight = 300
+baseRadius = "6px"
+buttonRadius = "4px"
+
+# Semantic colours Streamlit uses for st.success / st.error / badges / delta arrows
+redColor = "#ff5c8a"
+greenColor = "#6fe3c1"
+blueColor = "#8fd3ff"
+yellowColor = "#f2c879"
+violetColor = "#d7b8ff"
+grayColor = "#a9c1da"
+
+# Native charts (st.bar_chart, st.line_chart, ...) pick these up automatically
+chartCategoricalColors = ["#8fd3ff", "#ff5c8a", "#6fe3c1", "#f2c879", "#d7b8ff", "#b8e4ff", "#ff9ab5", "#c9d6e6"]
+chartSequentialColors = ["#0e2f50", "#123d66", "#18507f", "#22659a", "#2f7bb5", "#4592cc", "#5faadf", "#77c0ee", "#8fd3ff", "#c4e9ff"]
+chartDivergingColors = ["#ff5c8a", "#ff8fae", "#ffc2d3", "#1f4a72", "#b8e4ff", "#8fd3ff", "#5faadf"]
+
+[theme.sidebar]
+backgroundColor = "#071b30"
+secondaryBackgroundColor = "#0e2f50"
+borderColor = "#1f4a72"
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+enableStaticServing = true

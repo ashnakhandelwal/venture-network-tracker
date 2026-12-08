@@ -1,0 +1,6 @@
+streamlit>=1.68
+plotly>=6.0
+pyvis>=0.3.2
+networkx>=3.4
+pandas>=2.2
+lifelines>=0.30
