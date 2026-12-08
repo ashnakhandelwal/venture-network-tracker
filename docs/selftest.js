@@ -47,6 +47,10 @@
   checks.push({ name: 'split-cuts', run: () => { const s = [...app().querySelectorAll('.split')].find((x) => getComputedStyle(x).columnGap !== '2px'); return !s || 'split gap ' + getComputedStyle(s).columnGap; } });
   checks.push({ name: 'live-marker', run: () => { const i = app().querySelector('.eyebrow .live i, .eyebrow .sample i'); if (!i) return 'no live/sample marker'; const cs = getComputedStyle(i); const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; return (cs.width === '8px' && (reduced ? cs.animationName === 'none' : (cs.animationName === 'blink' || !!i.closest('.sample')))) || 'marker ' + cs.width + ' anim ' + cs.animationName; } });
 
+  const CH = { feed: ['fWeek'], pulse: ['qChart'] };
+  checks.push({ name: 'readout-latest', run: ({ view }) => { const ids = (CH[view] || []).concat(view.startsWith('company-') ? ['cHist'] : []); for (const id of ids) { const el = document.getElementById(id); if (!el) return 'no #' + id; const r = el.previousElementSibling; if (!r || !r.classList.contains('readout') || !r.textContent.startsWith('Latest · ')) return '#' + id + ' readout missing or not "Latest · …"'; } return true; } });
+  checks.push({ name: 'one-highlight', run: ({ view }) => { const ids = (CH[view] || []).concat(view.startsWith('company-') ? ['cHist'] : []); for (const id of ids) { const n = document.querySelectorAll('#' + id + ' .hl').length; if (n !== 1) return '#' + id + ' has ' + n + ' .hl'; } return true; } });
+
   const go = async (hash, ms) => {
     if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange'));
     else location.hash = hash;
