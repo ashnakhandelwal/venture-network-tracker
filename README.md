@@ -27,10 +27,19 @@ system's light or dark mode.
 
 ## The design
 
-An analyst's console: white paper and ink (or ink and paper at night), one cobalt for action and selection,
-hairline rules, square corners and square markers, Geist for reading and Geist Mono for every figure, date and
-ID. A hatch pattern marks anything that is not real data. Each view opens with its finding as the title, then
-the key figures, then the main chart.
+Day paper by default: a warm paper page, white surfaces, ink rules and one cobalt accent. Night desk, with an
+amber accent, is one click away in the top bar. The first visit follows the system setting, and the choice is
+remembered after that. Geist is used for everything people read, figures included; Geist Mono only for dates
+and IDs. Every section opens with a 24px ink stem, a 2px cut and a hairline, then a kicker with a square
+marker. Every change carries a triangle, a sign and a word ("▲ +12% Up vs last week"). Each chart states its
+latest value in a line of text above it and highlights one point. Hatching marks anything that is not real
+data. The deal feed opens with a live card of the 140 most-connected investors. Motion stays slow and stops
+entirely under reduced motion. Each view opens with its finding as the title, then the key figures, then the
+main chart. The design is written up in `design/2026-12-08-site-redesign-design.md`.
+
+To check every view in both themes, run `scripts/selftest.sh`. Pass `"&nodata"` to test the sample fallback,
+add `375 812` for a phone-size window, or set `RM=1` to force reduced motion. In a browser, add `?selftest` to
+the URL and read `await __selftest` in the console.
 
 ## What the numbers are
 
