@@ -15,22 +15,25 @@
    TYPE Geist for reading, Geist Mono for every figure, ticker, date and ID
    LAYOUT laptop: fixed left rail, finding + figures across the top, chart, then tables; phone: top bar with scrolling views, everything stacked */
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0b0c0f);--sunk:light-dark(#f6f6f3,#111317);--raise:light-dark(#ffffff,#16181d);
---ink:light-dark(#0b0c0f,#f2f2ef);--ink2:light-dark(#45484f,#b3b6bd);--ink3:light-dark(#656972,#8b9099);
---line:light-dark(#e6e6e1,#23262c);--line2:light-dark(#b4b6bb,#3d414a);
---acc:light-dark(#0038ff,#7d95ff);--acc2:light-dark(#002bd1,#9aacff);--accs:light-dark(#ebefff,#161c36);--onacc:light-dark(#ffffff,#0b0c0f);
---pos:light-dark(#0a7a4b,#4fd18b);--neg:light-dark(#cc2a1d,#ff7a6e);--warn:light-dark(#9a5a00,#f5b54a);
+/* Day paper | Night desk. Page, surface, sunk (tape), inks, rules, one accent, status. */
+--bg:light-dark(#f6f6f3,#0b0d10);--raise:light-dark(#ffffff,#11151a);--sunk:light-dark(#efefea,#080a0d);
+--ink:light-dark(#121418,#eef1f5);--ink2:light-dark(#474c55,#b4bcc8);--ink3:light-dark(#6b717b,#8c95a2);
+--line:light-dark(#e2e3e6,#1f252d);--line2:light-dark(#b7bac1,#3a424d);
+--acc:light-dark(#0038ff,#ffb020);--acc2:light-dark(#002bd1,#ffc552);--accs:light-dark(#ebefff,#2a2110);--onacc:light-dark(#ffffff,#0b0d10);
+--pos:light-dark(#067a46,#3ddc84);--neg:light-dark(#c22a2a,#ff6b6b);--warn:light-dark(#9a5a00,#f5b54a);
 --c1:light-dark(#0038ff,#6f8bff);--c2:light-dark(#e85d00,#e0762a);--c3:light-dark(#00927d,#1fa88c);--c4:light-dark(#b08000,#b8901f);--c5:light-dark(#d4307a,#f2609f);--c6:light-dark(#2b8fd6,#3f9fe3);--c7:light-dark(#3c8f2a,#5fb53e);--c8:light-dark(#7a4fd6,#9b7cf5);--c0:light-dark(#8b8f97,#6b7079);
 --hatch:repeating-linear-gradient(-45deg,var(--line2) 0 1px,transparent 1px 5px);
 --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--sans:Geist,ui-sans-serif,system-ui,sans-serif}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=day]{color-scheme:light}:root[data-theme=night]{color-scheme:dark}
+.themebtn{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--line2);background:var(--raise);color:var(--ink2);font:500 13px var(--sans);cursor:pointer;flex:none}
+.themebtn:hover{color:var(--ink);border-color:var(--ink)}.themebtn i{width:10px;height:10px;display:block;border:1.5px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);overflow-x:clip}
 a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:3px}
 .m,.n,td.n,.fig text,code{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
-aside{border-right:1px solid var(--line);background:var(--sunk);position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 0 24px;display:flex;flex-direction:column;gap:18px}
+aside{border-right:1px solid var(--line);background:var(--raise);position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 0 24px;display:flex;flex-direction:column;gap:18px}
 .brand{display:flex;align-items:center;gap:10px;padding:0 18px;font-weight:600;font-size:14px;letter-spacing:-.01em;white-space:nowrap}
 #side{display:grid;gap:16px}
 .brand i{width:14px;height:14px;background:var(--acc);display:block;flex:none;box-shadow:5px 5px 0 -1px var(--ink)}
@@ -195,7 +198,7 @@ main{counter-reset:fig}
 <aside aria-label="Views"><div class="brand"><i></i>Venture network tracker</div><div id="side"></div>
 <div class="stamp" id="stamp"><b>SAMPLE</b><br>Every company, fund and article here is fictional. Numbers are computed from those rows.</div></aside>
 <div>
-<div class="top"><span class="crumb" id="crumb">/feed</span><button class="kbtn" id="kbtn" type="button" aria-label="Search">⌕ <span>Search companies, funds, views</span><kbd>⌘K</kbd></button></div>
+<div class="top"><span class="crumb" id="crumb">/feed</span><button class="themebtn" id="themeBtn" type="button" aria-pressed="false"><i></i><span>Night</span></button><button class="kbtn" id="kbtn" type="button" aria-label="Search">⌕ <span>Search companies, funds, views</span><kbd>⌘K</kbd></button></div>
 <div class="tape" id="tape" aria-label="Latest rounds"></div><nav class="mnav" id="mnav" aria-label="Views"></nav>
 <main><div id="app"></div></main>
 </div></div>
@@ -204,6 +207,9 @@ main{counter-reset:fig}
 <script>
 (async()=>{
 const $s=(id)=>document.getElementById(id);
+const pickTheme=()=>{let t=null;try{t=localStorage.getItem('vnt-theme')}catch(e){}if(t==='day'||t==='night')return t;try{return matchMedia('(prefers-color-scheme: dark)').matches?'night':'day'}catch(e){return 'day'}};
+const paintTheme=(t)=>{document.documentElement.dataset.theme=t;const b=$s('themeBtn');if(b){b.setAttribute('aria-pressed',String(t==='night'));b.querySelector('span').textContent=t==='night'?'Day':'Night';b.title='Switch to '+(t==='night'?'day':'night')+' theme'}};
+paintTheme(pickTheme());
 // =====================================================================  data: real rounds from data.json, else the fictional sample market
 const LIVE=/[?&]nodata/.test(location.search)?null:await fetch('data.json',{cache:'no-cache'}).then((r)=>r.ok?r.json():null).catch(()=>null);
 document.documentElement.dataset.mode=LIVE?'live':'sample';
@@ -628,6 +634,8 @@ const openPal=()=>{$('palq').value='';palSel=0;palDraw();pal.showModal();$('palq
 $('kbtn').onclick=openPal;document.addEventListener('keydown',(e)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();pal.open?pal.close():openPal()}else if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!pal.open){e.preventDefault();openPal()}});
 $('palq').oninput=()=>{palSel=0;palDraw()};$('palq').onkeydown=(e)=>{if(e.key==='ArrowDown'){palSel=Math.min(palSel+1,palRes.length-1);palDraw();e.preventDefault()}else if(e.key==='ArrowUp'){palSel=Math.max(palSel-1,0);palDraw();e.preventDefault()}else if(e.key==='Enter'){palGo(palRes[palSel]);e.preventDefault()}};
 $('pall').onclick=(e)=>{const li=e.target.closest('li[data-n]');if(li)palGo(palRes[+li.dataset.n])};pal.onclick=(e)=>{if(e.target===pal)pal.close()};
+window.setTheme=(t,persist=true)=>{if(t!=='day'&&t!=='night')return;paintTheme(t);if(persist){try{localStorage.setItem('vnt-theme',t)}catch(e){}}render()};
+$('themeBtn').onclick=()=>window.setTheme(document.documentElement.dataset.theme==='night'?'day':'night');
 render();
 if(/[?&]selftest/.test(location.search)){const t=document.createElement('script');t.src='selftest.js';document.body.append(t)}
 })();

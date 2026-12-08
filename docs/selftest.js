@@ -29,6 +29,13 @@
     },
   });
 
+  // Resolve a CSS colour token to rgb() through a probe element (light-dark() values do not resolve via getPropertyValue).
+  let probe; const tok = (name) => { if (!probe) { probe = document.createElement('i'); probe.hidden = true; document.body.append(probe); } probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
+  checks.push({ name: 'day-tokens', run: ({ theme }) => theme !== 'day' || (getComputedStyle(document.body).backgroundColor === 'rgb(246, 246, 243)' && tok('--acc') === 'rgb(0, 56, 255)') || 'day page ' + getComputedStyle(document.body).backgroundColor + ' acc ' + tok('--acc') });
+  checks.push({ name: 'night-tokens', run: ({ theme }) => theme !== 'night' || (getComputedStyle(document.body).backgroundColor === 'rgb(11, 13, 16)' && tok('--acc') === 'rgb(255, 176, 32)') || 'night page ' + getComputedStyle(document.body).backgroundColor + ' acc ' + tok('--acc') });
+  checks.push({ name: 'theme-toggle', run: ({ theme }) => { const b = document.getElementById('themeBtn'); return (!!b && b.getAttribute('aria-pressed') === String(theme === 'night')) || 'toggle missing or aria-pressed wrong'; } });
+  checks.push({ name: 'theme-attr', run: ({ theme }) => document.documentElement.dataset.theme === theme || 'data-theme=' + document.documentElement.dataset.theme });
+
   const go = async (hash, ms) => {
     if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange'));
     else location.hash = hash;
