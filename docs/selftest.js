@@ -41,6 +41,12 @@
   checks.push({ name: 'figures-sans', run: () => { const b = [...app().querySelectorAll('.figs b')].find((x) => { const f = getComputedStyle(x).fontFamily; return !/^"?Geist/.test(f) || /Mono/.test(f); }); return !b || 'figure "' + b.textContent + '" in ' + getComputedStyle(b).fontFamily; } });
   checks.push({ name: 'dates-mono', run: () => { const el = [...app().querySelectorAll('*')].find((x) => DATE.test(ownText(x)) && !/Mono/.test(getComputedStyle(x).fontFamily)); return !el || 'date "' + ownText(el) + '" in ' + el.tagName.toLowerCase() + '.' + el.className + ' is not mono'; } });
 
+  checks.push({ name: 'kicker-marker', run: () => { const k = app().querySelector('.kick'); if (!k) return 'no .kick'; const b = getComputedStyle(k, '::before'); return (b.width === '8px' && b.backgroundColor === tok('--acc')) || 'marker ' + b.width + ' ' + b.backgroundColor; } });
+  checks.push({ name: 'section-rule', run: () => { const r = app().querySelector('.eyebrow .rule'); if (!r) return 'no .rule in eyebrow'; const st = r.querySelector('i'); return (st && getComputedStyle(st).width === '24px' && getComputedStyle(r).columnGap === '2px') || 'rule stem/cut wrong'; } });
+  checks.push({ name: 'delta-words', run: () => { const bad = [...app().querySelectorAll('.figs .d, .up, .dn')].map((e) => e.textContent.trim()).find((t) => t && !/^([▲▼] [+−]\S+ (Up|Down)\b|■ 0% Flat\b)/.test(t)); return bad === undefined || 'delta "' + bad + '"'; } });
+  checks.push({ name: 'split-cuts', run: () => { const s = [...app().querySelectorAll('.split')].find((x) => getComputedStyle(x).columnGap !== '2px'); return !s || 'split gap ' + getComputedStyle(s).columnGap; } });
+  checks.push({ name: 'live-marker', run: () => { const i = app().querySelector('.eyebrow .live i, .eyebrow .sample i'); if (!i) return 'no live/sample marker'; const cs = getComputedStyle(i); const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; return (cs.width === '8px' && (reduced ? cs.animationName === 'none' : (cs.animationName === 'blink' || !!i.closest('.sample')))) || 'marker ' + cs.width + ' anim ' + cs.animationName; } });
+
   const go = async (hash, ms) => {
     if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange'));
     else location.hash = hash;
