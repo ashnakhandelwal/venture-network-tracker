@@ -77,7 +77,7 @@ def investors_view():
             vt.bar_rows([(f"{names[a]} + {names[b]}", w) for a, b, w in pairs], fmt=lambda v: f"{v} rounds")
     with left:
         with st.container(border=True):
-            st.html("".join(f"<span style='margin-right:16px;font-size:14px;color:{vt.MUTED}'><i class='vnt-dot' style='background:{vt.cluster_color(i)}'></i>Cluster {i + 1}</span>" for i in range(k)))
+            st.html("".join(f"<span style='margin-right:16px;font-size:14px;color:{vt.MUTED}'>{vt.marker(vt.cluster_color(i))}Cluster {i + 1}</span>" for i in range(k)))
             vt.network(G, community, betweenness=betweenness, selected=sel, height=540)
 
 
@@ -98,7 +98,7 @@ def pulse():
     with st.container(border=True):
         fig = go.Figure()
         for s in by.columns:
-            fig.add_bar(x=by.index, y=by[s], name=s, marker_color=vt.sector_color(s), marker_line=dict(color=vt.PANEL, width=1))
+            fig.add_bar(x=by.index, y=by[s], name=s, marker_color=vt.sector_color(s), marker_line=dict(color=vt.BG, width=1.5))
         fig.add_scatter(x=by.index, y=tot, mode="text", text=[vt.money(v) for v in tot], textposition="top center",
                         textfont=dict(color=vt.INK, size=13), showlegend=False, hoverinfo="skip")
         fig.update_layout(barmode="stack", height=380, title="Capital by quarter, all sectors", yaxis=dict(visible=False))
@@ -120,9 +120,10 @@ def research():
     med = multi.cohesion.median()
     vt.headline("Do close-knit syndicates slow the next round?", bold="close-knit",
                 lede="Kaplan-Meier curves on sample data, far too small to read anything into; the Cox model runs in phase 3.")
+    vt.sample_banner("These curves come from fictional rows and show how the page will read, not what the market does.")
     with st.container(border=True):
         fig = go.Figure()
-        for name, part, col in [("High cohesion", multi[multi.cohesion > med], vt.PINK), ("Low cohesion", multi[multi.cohesion <= med], vt.SKY)]:
+        for name, part, col in [("High cohesion", multi[multi.cohesion > med], vt.ACC), ("Low cohesion", multi[multi.cohesion <= med], vt.INK2)]:
             km = KaplanMeierFitter().fit(part.waited, part.raised, label=name)
             sf = km.survival_function_
             fig.add_scatter(x=sf.index, y=sf[name], mode="lines", line=dict(shape="hv", width=2.5, color=col), name=f"{name} ({len(part)} rounds)")

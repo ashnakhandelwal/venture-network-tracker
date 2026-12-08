@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venture Network Tracker</title>
+<meta name="claude:search" content="A working prototype of a startup funding and investor network tracker on fictional sample data: a scored deal feed, company and investor pages, a co-investment network map with a time scrubber and path finder, a who-to-pitch tool for founders, company comparison, a watchlist, market pulse, research charts with a score lab, a data pipeline view, a weekly digest and plain-English queries. Square, flat, hairline-ruled console in ink and cobalt with monospaced figures. Also called a VC deal tracker, venture database or investor network map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE work: an analyst's console, dense, exact, square
+   IDEA a terminal for the venture market: ledgers, a live network map, tools that answer a founder's or a recruiter's question
+   PICTURE each view's one chart drawn at full width under its finding; the network map is the centrepiece
+   COLOUR white paper and ink (night: ink and paper), one cobalt for action and selection, a categorical set for sectors and clusters, hatch for anything not real
+   TYPE Geist for reading, Geist Mono for every figure, ticker, date and ID
+   LAYOUT laptop: fixed left rail, finding + figures across the top, chart, then tables; phone: top bar with scrolling views, everything stacked */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b0c0f);--sunk:light-dark(#f6f6f3,#111317);--raise:light-dark(#ffffff,#16181d);
+--ink:light-dark(#0b0c0f,#f2f2ef);--ink2:light-dark(#45484f,#b3b6bd);--ink3:light-dark(#656972,#8b9099);
+--line:light-dark(#e6e6e1,#23262c);--line2:light-dark(#b4b6bb,#3d414a);
+--acc:light-dark(#0038ff,#7d95ff);--acc2:light-dark(#002bd1,#9aacff);--accs:light-dark(#ebefff,#161c36);--onacc:light-dark(#ffffff,#0b0c0f);
+--pos:light-dark(#0a7a4b,#4fd18b);--neg:light-dark(#cc2a1d,#ff7a6e);--warn:light-dark(#9a5a00,#f5b54a);
+--c1:light-dark(#0038ff,#7d95ff);--c2:light-dark(#e85d00,#ff9a52);--c3:light-dark(#00927d,#3fd6bd);--c4:light-dark(#c4146f,#ff6fb4);--c5:light-dark(#a87b00,#e6c14d);--c6:light-dark(#2b8fd6,#6cc3ff);--c7:light-dark(#5b6472,#a3abb8);
+--hatch:repeating-linear-gradient(-45deg,var(--line2) 0 1px,transparent 1px 5px);
+--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;--sans:Geist,ui-sans-serif,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);overflow-x:clip}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:3px}
+.m,.n,td.n,.fig text,code{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+aside{border-right:1px solid var(--line);background:var(--sunk);position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 0 24px;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 18px;font-weight:600;font-size:14px;letter-spacing:-.01em;white-space:nowrap}
+#side{display:grid;gap:16px}
+.brand i{width:14px;height:14px;background:var(--acc);display:block;flex:none;box-shadow:5px 5px 0 -1px var(--ink)}
+.grp{padding:0 10px}
+.grp h6{margin:0 8px 6px;font:500 12px var(--sans);color:var(--ink3)}
+.grp a{display:flex;align-items:center;gap:10px;color:var(--ink2);padding:0 8px;min-height:36px;font-weight:500}
+.grp a:hover{color:var(--ink);background:var(--line);text-decoration:none}
+.grp a.on{color:var(--ink);background:var(--raise);box-shadow:inset 2px 0 var(--acc)}
+.grp a b{margin-left:auto;font:500 12px var(--mono);color:var(--ink3)}
+.stamp{margin:auto 18px 0;border:1px solid var(--line2);background:var(--hatch);padding:8px 10px;font-size:12px;color:var(--ink2)}
+.stamp b{display:inline-block;background:var(--bg);padding:0 4px;font:500 12px var(--mono);color:var(--ink);margin-bottom:4px}
+.top{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px max(3vw,16px)}
+.top .crumb{font:500 13px var(--mono);color:var(--ink3);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbtn{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 10px 0 12px;border:1px solid var(--line2);background:var(--bg);color:var(--ink3);font:14px var(--sans);cursor:pointer;min-width:min(320px,45vw)}
+.kbtn kbd{margin-left:auto;font:12px var(--mono);border:1px solid var(--line);padding:1px 5px;color:var(--ink3)}
+.mnav{display:none}
+main{padding:clamp(18px,2.6vw,32px) max(3vw,16px) 56px;max-width:1320px}
+.view{display:grid;gap:18px}
+.hd{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.hd h1{max-width:30ch}.hd>.figs{justify-self:start;min-width:min(100%,560px)}
+h1{font-weight:500;font-size:clamp(30px,3.6vw,46px);line-height:1.06;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h1 em{font-style:normal;color:var(--acc)}
+h2{font-size:16px;font-weight:600;margin:0;letter-spacing:-.005em}
+h3{font-size:14px;font-weight:600;margin:0 0 8px}
+.lede{color:var(--ink2);margin:10px 0 0;max-width:72ch}
+.figs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(7.5em,auto);border:1px solid var(--line)}
+.figs div{padding:10px 14px;border-left:1px solid var(--line)}.figs div:first-child{border-left:0}
+.figs b{display:block;font:400 clamp(22px,2.4vw,30px)/1.1 var(--mono);letter-spacing:-.03em;white-space:nowrap}
+.figs b.a{color:var(--acc)}
+.card .figs{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr))}.card .figs div{border-left:0;border-right:1px solid var(--line);margin-right:-1px}
+.figs span{font-size:12px;color:var(--ink3)}
+.card{border:1px solid var(--line);background:var(--raise)}
+.card>.ch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.card>.ch p{margin:0;font-size:13px;color:var(--ink3);flex-basis:100%}
+.card>.cb{padding:14px}
+.card.flush>.cb{padding:0}
+.rule{display:flex;align-items:center;gap:3px;margin:6px 0 0}.rule i{display:block;height:2px;width:24px;background:var(--ink)}.rule s{display:block;height:1px;flex:1;background:var(--line)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.g73{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3.4fr);gap:18px;align-items:start}
+.stk{display:grid;gap:18px;align-content:start}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.xl{min-height:min(64vh,600px)}
+.fig text{font-size:12px;fill:var(--ink3);paint-order:stroke;stroke:var(--raise);stroke-width:4px;stroke-linejoin:round}
+.fig text.k{fill:var(--ink);font-weight:500}.fig text.a{fill:var(--acc);font-weight:500}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools .grow{flex:1 1 220px}
+input,select{font:15px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:0;padding:8px 10px;min-height:40px;width:100%}
+select{width:auto;max-width:100%}
+input[type=range]{padding:0;border:0;accent-color:var(--acc);min-height:32px}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+button{font:500 14px var(--sans);min-height:40px;padding:0 14px;border:1px solid var(--line2);border-radius:0;background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--ink)}
+button.p{background:var(--acc);border-color:var(--acc);color:var(--onacc)}button.p:hover{background:var(--acc2)}
+button.ghost{border-color:transparent}
+button.star{min-height:32px;padding:0 10px;font-size:13px}
+button.star[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:inline-flex;gap:2px;background:var(--line);padding:2px}
+.seg button{border:0;min-height:32px;padding:0 10px;font:500 13px var(--mono);background:var(--bg);color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead th{text-align:left;font:500 12px var(--sans);color:var(--ink3);border-bottom:2px solid var(--ink);padding:8px 10px;white-space:nowrap}
+th.s{cursor:pointer}th.s:hover,th.on{color:var(--ink)}
+td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:middle}
+tbody tr:hover td{background:var(--sunk)}
+td.n,th.n{text-align:right;white-space:nowrap}
+td.co a{color:var(--ink);font-weight:600}
+.mk{display:inline-block;width:8px;height:8px;background:var(--c,var(--ink3));margin-right:7px;vertical-align:1px;flex:none}
+.mk.d{transform:rotate(45deg) scale(.85)}
+.tag{display:inline-flex;align-items:center;gap:5px;font:500 11.5px var(--mono);border:1px solid var(--line2);padding:0 5px;color:var(--ink2);white-space:nowrap;line-height:18px}
+.tag.a{border-color:var(--acc);color:var(--acc)}
+.tag.h{background:var(--hatch);color:var(--ink)}
+.tag.w{border-color:var(--warn);color:var(--warn)}
+.meter{display:flex;align-items:center;gap:8px;min-width:120px}
+.meter i{flex:1;height:8px;background:var(--line);display:flex;gap:2px}
+.meter i b{display:block;height:100%;background:var(--ink2)}.meter i b.a{background:var(--acc)}
+.meter span{width:2.2em;text-align:right;font:500 13px var(--mono)}
+.rows{display:grid;grid-template-columns:minmax(0,max-content) minmax(48px,1fr) max-content;gap:9px 12px;align-items:center;font-size:13.5px}
+.rows i{display:block;height:10px;background:var(--ink2)}
+.rows i.a{background:var(--acc)}
+.rows em{font:400 12.5px var(--mono);font-style:normal;color:var(--ink2);text-align:right;white-space:nowrap}
+.split{display:flex;height:22px;gap:2px;margin:6px 0 12px}.split div{height:100%}
+.facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;font-size:13.5px;margin:0}
+.facts dt{color:var(--ink3)}.facts dd{margin:0}
+.quote{border-left:2px solid var(--ink);padding:2px 0 2px 12px;margin:10px 0;color:var(--ink2);font-size:14px}
+.quote b{color:var(--ink);font-weight:600}
+.small{font-size:12.5px;color:var(--ink3)}
+.up{color:var(--pos)}.dn{color:var(--neg)}
+.mini{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;align-items:end;height:40px}
+.mini i{display:block;background:var(--line2);min-height:1px}.mini i:last-child{background:var(--acc)}
+.pulse{display:grid;grid-template-columns:minmax(8em,max-content) minmax(120px,1fr) max-content max-content;gap:10px 16px;align-items:end;font-size:13.5px}
+.empty{color:var(--ink3);padding:22px 0;margin:0}
+.hatchbox{background:var(--hatch);border:1px dashed var(--line2);padding:10px 12px;font-size:13px;color:var(--ink2)}
+.hatchbox b{background:var(--bg);padding:0 4px;font-family:var(--mono);font-weight:500;color:var(--ink)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 9px;font-size:12.5px;max-width:280px;display:none;z-index:20}
+.sql{background:var(--sunk);border:1px solid var(--line);padding:10px 12px;font:12.5px/1.55 var(--mono);color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:34px;font-size:13px;text-align:left;white-space:normal}
+.pager{display:flex;align-items:center;gap:10px;justify-content:flex-end;padding:10px 14px;font:13px var(--mono);color:var(--ink3)}
+.pager button{min-height:32px}
+.opener{border:1px solid var(--line);background:var(--sunk);padding:12px 14px;font-size:14px;line-height:1.6}
+.digest{max-width:720px;margin:0 auto;border:1px solid var(--line);background:var(--raise);padding:clamp(20px,4vw,44px)}
+.digest h1{font-size:clamp(26px,3.2vw,36px)}.digest h2{margin:24px 0 6px}
+.digest p,.digest li{font-size:15.5px;line-height:1.65}
+.formula{font:15px var(--mono);text-align:center;margin:12px 0;color:var(--ink)}
+.formula sub{font-size:11px}
+.cmp{display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));gap:18px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;font-size:13.5px;display:none;z-index:30}
+dialog{border:1px solid var(--line2);background:var(--raise);color:var(--ink);padding:0;width:min(620px,calc(100% - 24px));margin-top:12vh;border-radius:0}
+dialog::backdrop{background:rgb(11 12 15/.4)}
+.pal input{border:0;border-bottom:1px solid var(--line);font-size:17px;padding:14px 16px;min-height:52px}
+.pal input:focus{outline:0}
+.pal ul{list-style:none;margin:0;padding:6px 0;max-height:50vh;overflow-y:auto}
+.pal li{display:flex;align-items:center;gap:10px;padding:8px 16px;cursor:pointer;font-size:14px}
+.pal li span{margin-left:auto;font:12px var(--mono);color:var(--ink3)}
+.pal li.on{background:var(--accs)}
+.pal p{margin:0;padding:8px 16px 12px;font:12px var(--mono);color:var(--ink3);border-top:1px solid var(--line)}
+@media(max-width:1100px){.g73{grid-template-columns:minmax(0,1fr)}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.shell{grid-template-columns:minmax(0,1fr)}aside{display:none}.mnav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);padding:0 max(3vw,12px);position:sticky;top:61px;background:var(--bg);z-index:5}.mnav a{flex:none;color:var(--ink2);padding:0 10px;min-height:42px;display:flex;align-items:center;font-weight:500;font-size:14px}.mnav a.on{color:var(--ink);box-shadow:inset 0 -2px var(--acc)}.hd{grid-template-columns:minmax(0,1fr)}.figs{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(9em,1fr))}.hd>.figs{justify-self:stretch;min-width:0}.figs div{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:640px){.g2,.g3,.cmp{grid-template-columns:minmax(0,1fr)}.kbtn{min-width:0}.kbtn span,.kbtn kbd{display:none}table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--ink3);text-align:left;font-family:var(--sans)}.pulse{grid-template-columns:minmax(6em,max-content) minmax(70px,1fr) max-content}.pulse .hx{display:none}.fig.xl{min-height:440px}}
+@media(prefers-reduced-motion:no-preference){.view{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(3px)}}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside aria-label="Views"><div class="brand"><i></i>Venture network tracker</div><div id="side"></div>
+<div class="stamp"><b>SAMPLE</b><br>Every company, fund and article here is fictional. Numbers are computed from those rows.</div></aside>
+<div>
+<div class="top"><span class="crumb" id="crumb">/feed</span><button class="kbtn" id="kbtn" type="button" aria-label="Search">⌕ <span>Search companies, funds, views</span><kbd>⌘K</kbd></button></div>
+<nav class="mnav" id="mnav" aria-label="Views"></nav>
+<main><div id="app"></div></main>
+</div></div>
+<dialog id="pal" class="pal" aria-label="Search"><input id="palq" placeholder="Search companies, funds, sectors, views" autocomplete="off"><ul id="pall" role="listbox"></ul><p>↑ ↓ to move · Enter to open · Esc to close</p></dialog>
+<div class="tip" id="tip"></div><div class="toast" id="toast" role="status"></div>
+<script>
+{
+// =====================================================================  sample market (fictional, seeded)
+const TODAY='2026-12-08';
+let seed=20261208;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const gauss=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(2*Math.PI*rnd());
+const SECTORS=['AI infrastructure','Developer tools','Fintech','Health','Climate','Robotics','Defense','Consumer','Logistics'];
+const SCOL={'AI infrastructure':'--c1','Developer tools':'--c6','Fintech':'--c4','Health':'--c3','Climate':'--c5','Robotics':'--c2','Defense':'--c7','Consumer':'--c4','Logistics':'--c2'};
+const STAGES=['Pre-seed','Seed','Series A','Series B','Series C','Growth','Debt'];
+const BASE={'Pre-seed':1.6,'Seed':5,'Series A':18,'Series B':48,'Series C':120,'Growth':260,'Debt':30};
+const NEXT={'Pre-seed':'Seed','Seed':'Series A','Series A':'Series B','Series B':'Series C','Series C':'Growth'};
+const ALL=SECTORS;
+const F=[['AP','Atlas Peak Growth','Growth','J. Varga',['Series B','Series C','Growth'],['AI infrastructure','Defense','Developer tools']],
+['NG','Northgate Partners','Venture','S. Mehrotra',['Series A','Series B'],['AI infrastructure','Robotics','Developer tools']],
+['HS','Halverson Street Ventures','Venture','T. Lindqvist',['Seed','Series A'],['Developer tools','AI infrastructure']],
+['QH','Quarry Hill Capital','Venture','A. Brennan',['Series A','Series B','Series C'],['AI infrastructure','Defense']],
+['MV','Monsoon Ventures','Venture','K. Iyer',['Series A','Series B'],['Fintech','Consumer','Logistics']],
+['BS','Banyan Seed','Seed','D. Castell',['Pre-seed','Seed'],['Fintech','Developer tools','Consumer']],
+['HL','Harbor Lane Capital','Venture','M. Huang',['Seed','Series A'],['Fintech','Consumer','Developer tools','Logistics']],
+['TF','Tamarind Fund','Seed','R. Sato',['Pre-seed','Seed','Series A'],['Fintech','Logistics','Consumer']],
+['CF','Copperleaf Fund','Venture','L. Ferreira',['Series A','Series B'],['Health']],
+['FC','Fernway Capital','Venture','N. Adeyemi',['Series A','Series B'],['Health','Climate']],
+['OM','Old Mill Bio','Venture','E. Novak',['Seed','Series A','Series B'],['Health']],
+['SP','Sable Point','Seed','P. Galloway',['Pre-seed','Seed'],['Health']],
+['KC','Kestrel Credit','Debt','H. Kapoor',['Debt'],['Climate','Logistics','Fintech']],
+['MC','Meridian Crossover','Crossover','C. Duarte',['Series B','Series C','Growth'],ALL],
+['GA','Granite Arc','Venture','V. Ramos',['Seed','Series A','Series B'],['Climate','Robotics']],
+['DS','Driftwood Seed','Seed','B. Achterberg',['Pre-seed','Seed'],['Climate','Developer tools','Consumer']],
+['WH','Wren Hollow','Seed','F. Moreau',['Pre-seed','Seed'],['AI infrastructure','Robotics']],
+['LB','Lodestar Bio Partners','Venture','G. Whitfield',['Series B','Series C'],['Health']],
+['IF','Ironclad Frontier','Venture','Y. Tanaka',['Series A','Series B','Series C'],['Defense','Robotics']],
+['SM','Saltmarsh Climate','Venture','O. Lindgren',['Series A','Series B'],['Climate']],
+['PC','Pinecrest Ventures','Venture','I. Haddad',['Seed','Series A'],['Consumer','Fintech']],
+['TD','Trellis Venture Debt','Debt','J. Abara',['Debt'],['AI infrastructure','Developer tools','Health']],
+['NA','Northstar Angels','Angels','A. Mendel',['Pre-seed','Seed'],ALL],
+['RW','Rookwood Capital','Growth','S. Petrov',['Series C','Growth'],['Fintech','Consumer','Health']]];
+const CO=[['Quietline AI','AI infrastructure','US'],['Northwind Compute','AI infrastructure','US'],['Paperkite AI','AI infrastructure','UK'],['Lumenfold','AI infrastructure','US'],['Glasswing AI','AI infrastructure','India'],['Driftless Compute','AI infrastructure','US'],['Ferrous AI','AI infrastructure','Germany'],
+['Stackyard','Developer tools','US'],['Tessellate','Developer tools','UK'],['Moraine Labs','Developer tools','US'],['Inkwell Data','Developer tools','India'],['Quillstone','Developer tools','US'],
+['Ledgerlight','Fintech','US'],['Monsoon Pay','Fintech','India'],['Lattice Harbor','Fintech','India'],['Marlowe Pay','Fintech','UK'],['Copperline Pay','Fintech','US'],['Lantern Ledger','Fintech','India'],
+['Tidewell Health','Health','UK'],['Orchard Bio','Health','US'],['Veridian Assay','Health','US'],['Fennel Health','Health','India'],['Bramble Health','Health','US'],['Sundial Bio','Health','Germany'],['Vantor Health','Health','US'],
+['Gridform','Climate','Germany'],['Brightwater Energy','Climate','India'],['Cinder Grid','Climate','US'],['Coldspring Energy','Climate','US'],['Blueline Grid','Climate','UK'],
+['Kiln Robotics','Robotics','US'],['Halyard Robotics','Robotics','Germany'],['Ridgeback Robotics','Robotics','US'],
+['Parallax Defense','Defense','US'],['Harrow Systems','Defense','UK'],['Ostrava Systems','Defense','US'],['Corvid Security','Defense','US'],
+['Chaipoint Labs','Consumer','India'],['Hearthline','Consumer','US'],['Amberleaf Foods','Consumer','India'],['Pebblebrook','Consumer','UK'],
+['Saffron Rails','Logistics','India'],['Tern Freight','Logistics','US'],['Tallowfield','Logistics','Germany']];
+const iso=(d)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const day=(s)=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addM=(s,m)=>{const d=day(s);d.setMonth(d.getMonth()+Math.trunc(m));d.setDate(d.getDate()+Math.round((m%1)*30));return iso(d)};
+const addD=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return iso(d)};
+const months=(a,b)=>(day(b)-day(a))/(864e5*30.44);
+const wpick=(items,w)=>{const t=w.reduce((a,b)=>a+b,0);let x=rnd()*t;for(let i=0;i<items.length;i++){x-=w[i];if(x<=0)return items[i]}return items.at(-1)};
+const SRC=['TechCrunch','Crunchbase News','TLDR','SEC Form D'];
+const RAW=[];
+function addRound(c,date,stage,prev){
+  const amount=+(BASE[stage]*Math.exp(gauss()*0.42)).toFixed(stage==='Pre-seed'||stage==='Seed'?1:0)||1;
+  const fit=(f,s)=>f[4].includes(s)?(f[5].includes(c[1])?4:(f[5]===ALL?1.2:0.25)):0;
+  let inv=[];
+  if(stage==='Debt'){inv=[wpick(F,F.map((f)=>fit(f,'Debt')))[0]]}
+  else{
+    const keep=prev?prev.inv.filter(()=>rnd()<0.55):[];
+    const leadPool=F.filter((f)=>fit(f,stage)>0&&!keep.includes(f[0]));
+    const lead=prev&&keep.length&&rnd()<0.2&&F.find((f)=>f[0]===keep[0]&&f[4].includes(stage))?keep[0]:wpick(leadPool,leadPool.map((f)=>fit(f,stage)))[0];
+    inv=[lead,...keep.filter((k)=>k!==lead)];
+    const want={'Pre-seed':rnd()<.5?1:0,'Seed':1+(rnd()<.5),'Series A':1+Math.floor(rnd()*3),'Series B':2+(rnd()<.5),'Series C':2+(rnd()<.6),'Growth':2+Math.floor(rnd()*3)}[stage];
+    let guard=0;while(inv.length<1+want&&guard++<30){const adj=[stage,NEXT[stage]||stage,Object.keys(NEXT).find((k)=>NEXT[k]===stage)||stage];const pool=F.filter((f)=>!inv.includes(f[0])&&adj.some((s)=>f[4].includes(s)));const f=wpick(pool,pool.map((f)=>Math.max(...adj.map((s)=>fit(f,s)))+0.05));if(f)inv.push(f[0])}
+  }
+  let srcs=[];const formDOnly=stage!=='Debt'&&rnd()<0.06;
+  if(formDOnly)srcs=['SEC Form D'];else{const n=1+(amount>20)+(amount>80)+(rnd()<.3);const pool=['TechCrunch','Crunchbase News','TLDR'];while(srcs.length<Math.min(n,3)){const s=pool[Math.floor(rnd()*3)];if(!srcs.includes(s))srcs.push(s)}if(c[2]==='US'&&rnd()<.55)srcs.push('SEC Form D')}
+  const big=amount>40;const r={company:c[0],sector:c[1],country:c[2],date,stage,amount,inv:formDOnly?[]:inv,hidden:formDOnly,srcs,
+    sig:[(big||['Growth','Crossover'].includes(F.find((f)=>f[0]===inv[0])?.[2]))&&!formDOnly?1:+(rnd()<.25),rnd()<.12?1+(rnd()<.3):0,+(rnd()<.5),big?1+Math.floor(rnd()*2):+(rnd()<.3)],
+    conf:formDOnly?0.97:+(0.99-rnd()**2*0.3).toFixed(2)};
+  RAW.push(r);return r}
+for(const c of CO){let d=addD('2023-01-15',Math.floor(rnd()*1330));let stage=wpick(['Pre-seed','Seed','Series A','Series B'],[3,4,2.5,.6]);let prev=null;let guard=0;
+  while(d<=TODAY&&guard++<6){prev=addRound(c,d,stage,prev);if(stage==='Growth'||rnd()<0.12)break;const debt=['Series A','Series B','Series C'].includes(stage)&&rnd()<0.12;d=addM(d,8+rnd()*14);if(debt&&d<=TODAY){addRound(c,d,'Debt',null);d=addM(d,4+rnd()*6)}stage=NEXT[stage]}}
+// a busy week: eight companies announce between Dec 1 and Dec 7
+const recentCos=['Paperkite AI','Monsoon Pay','Hearthline','Stackyard','Veridian Assay','Cinder Grid','Glasswing AI','Corvid Security'];
+recentCos.forEach((n,i)=>{const c=CO.find((x)=>x[0]===n);const mine=RAW.filter((r)=>r.company===n&&r.date<=TODAY).sort((a,b)=>a.date.localeCompare(b.date));const last=mine.at(-1);
+  for(const r of RAW.filter((r)=>r.company===n&&r.date>addD(TODAY,-150)))RAW.splice(RAW.indexOf(r),1);
+  const prev=RAW.filter((r)=>r.company===n).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);addRound(c,addD(TODAY,-1-i%7),prev&&NEXT[prev.stage]?NEXT[prev.stage]:'Seed',prev)});
+for(let i=RAW.length-1;i>=0;i--)if(RAW[i].date>TODAY)RAW.splice(i,1);
+
+// =====================================================================  model
+const slug=(s)=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const rounds=RAW.sort((a,b)=>a.date.localeCompare(b.date)||a.company.localeCompare(b.company)).map((r,i)=>({...r,id:i,cs:slug(r.company),lead:r.inv[0]||null}));
+const companies={};for(const r of rounds)(companies[r.cs]??={name:r.company,slug:r.cs,sector:r.sector,country:r.country,rounds:[]}).rounds.push(r);
+for(const c of Object.values(companies)){const eq=c.rounds.filter((r)=>r.stage!=='Debt');c.rounds.forEach((r)=>{const k=eq.indexOf(r);r.prev=k>0?eq[k-1]:null;r.next=k>=0&&k<eq.length-1?eq[k+1]:null});c.last=eq.at(-1)||c.rounds.at(-1);c.total=c.rounds.reduce((s,r)=>s+r.amount,0);c.backers=[...new Set(c.rounds.flatMap((r)=>r.inv))]}
+const FI=Object.fromEntries(F.map(([id,name,kind,partner,stages,sectors])=>[id,{id,name,slug:slug(name),kind,partner,stages,sectors,rounds:[],led:0}]));
+for(const r of rounds)for(const k of r.inv){FI[k].rounds.push(r);if(k===r.lead)FI[k].led++}
+const FIDS=Object.keys(FI);const fundBySlug=Object.fromEntries(FIDS.map((k)=>[FI[k].slug,k]));
+const ek=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+// graph of shared rounds; built for any subset so the map can show the network as it stood on a date
+const gcache=new Map();
+function graph(key,list){if(gcache.has(key))return gcache.get(key);
+  const edges=new Map();for(const r of list)for(let i=0;i<r.inv.length;i++)for(let j=i+1;j<r.inv.length;j++){const k=ek(r.inv[i],r.inv[j]);const e=edges.get(k)||{a:k.split('|')[0],b:k.split('|')[1],n:0,rounds:[]};e.n++;e.rounds.push(r);edges.set(k,e)}
+  const adj=Object.fromEntries(FIDS.map((k)=>[k,new Map()]));for(const e of edges.values()){adj[e.a].set(e.b,e.n);adj[e.b].set(e.a,e.n)}
+  const active=FIDS.filter((k)=>adj[k].size);
+  // Louvain local-moving phase on the weighted graph
+  const m2=[...edges.values()].reduce((s,e)=>s+e.n,0)*2||1;const kd=Object.fromEntries(FIDS.map((i)=>[i,[...adj[i].values()].reduce((s,w)=>s+w,0)]));const c=Object.fromEntries(FIDS.map((i)=>[i,i]));const tot={...kd};
+  let moved=true,g=0;while(moved&&g++<60){moved=false;for(const i of active){const ci=c[i];tot[ci]-=kd[i];const w={};for(const [j,wij] of adj[i])w[c[j]]=(w[c[j]]||0)+wij;let best=ci,gain=(w[ci]||0)-tot[ci]*kd[i]/m2;for(const [cc,wc] of Object.entries(w)){const gg=wc-tot[cc]*kd[i]/m2;if(gg>gain+1e-9){gain=gg;best=cc}}c[i]=best;tot[best]+=kd[i];if(best!==ci)moved=true}}
+  const ids=[...new Set(active.map((i)=>c[i]))].sort((a,b)=>active.filter((i)=>c[i]===b).length-active.filter((i)=>c[i]===a).length);const comm=Object.fromEntries(FIDS.map((i)=>[i,adj[i].size?ids.indexOf(c[i]):-1]));
+  // Brandes betweenness, normalised
+  const cb=Object.fromEntries(FIDS.map((i)=>[i,0]));for(const s of active){const S=[],P={},sg={},d={};for(const v of FIDS){P[v]=[];sg[v]=0;d[v]=-1}sg[s]=1;d[s]=0;const Q=[s];while(Q.length){const v=Q.shift();S.push(v);for(const w of adj[v].keys()){if(d[w]<0){Q.push(w);d[w]=d[v]+1}if(d[w]===d[v]+1){sg[w]+=sg[v];P[w].push(v)}}}const dl=Object.fromEntries(FIDS.map((v)=>[v,0]));while(S.length){const w=S.pop();for(const v of P[w])dl[v]+=sg[v]/sg[w]*(1+dl[w]);if(w!==s)cb[w]+=dl[w]}}
+  const nA=active.length;for(const i of FIDS)cb[i]=nA>2?cb[i]/2/((nA-1)*(nA-2)/2):0;
+  const out={edges,adj,comm,between:cb,K:ids.length,active};gcache.set(key,out);return out}
+const G=graph('all',rounds);
+const degree=Object.fromEntries(FIDS.map((k)=>[k,G.adj[k].size]));const maxDeg=Math.max(...Object.values(degree));
+// syndicate cohesion (Wang, Pahnke and McDonald 2022 weighting)
+for(const r of rounds){let C=0,pairs=0,tied=0;for(let i=0;i<r.inv.length;i++)for(let j=i+1;j<r.inv.length;j++){pairs++;const e=G.edges.get(ek(r.inv[i],r.inv[j]));const prior=e?e.rounds.filter((d)=>d.date<r.date&&months(d.date,r.date)<=60):[];if(prior.length)tied++;for(const d of prior)C+=1/(d.inv.length-1)}r.cohesion=r.inv.length>1?+C.toFixed(2):null;r.tiedShare=pairs?tied/pairs:null}
+const FW={headline:.35,angels:.25,pedigree:.2,hype:.2};
+for(const r of rounds){const [h,a,p,y]=r.sig;r.framing=Math.round(100*(FW.headline*h+FW.angels*Math.min(a,2)/2+FW.pedigree*p+FW.hype*Math.min(y,3)/3))}
+const quarter=(s)=>{const d=day(s);return d.getFullYear()+' Q'+(Math.floor(d.getMonth()/3)+1)};
+const QS=[...new Set(rounds.map((r)=>quarter(r.date)))].sort().slice(-8);
+const bySQ={};for(const r of rounds){const q=quarter(r.date);if(!QS.includes(q))continue;(bySQ[r.sector]??=Object.fromEntries(QS.map((x)=>[x,0])))[q]+=r.amount}
+const momentum=Object.fromEntries(SECTORS.map((s)=>{const v=QS.map((q)=>bySQ[s]?.[q]||0);const recent=v[6]+v[7],before=v[4]+v[5];return [s,before>=15?(recent-before)/before:null]}));
+const median=(a)=>{const s=[...a].sort((x,y)=>x-y);if(!s.length)return 0;const h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2};
+const stageMed=Object.fromEntries(STAGES.map((s)=>[s,median(rounds.filter((r)=>r.stage===s).map((r)=>r.amount))]));
+const GAP={'Pre-seed':12,'Seed':15,'Series A':18,'Series B':20,'Series C':24,'Growth':24,'Debt':18};
+const FACT=['Investor strength','Round size for stage','Sector momentum','Raise speed'];const FCOL=['--c1','--c3','--c5','--c2'];
+let W=[30,25,20,25];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+for(const c of Object.values(companies)){const r=c.last;
+  const f1=r.inv.length?r.inv.reduce((s,k)=>s+degree[k],0)/r.inv.length/maxDeg:0.15;
+  const f2=clamp(r.amount/(stageMed[r.stage]||r.amount)/2,0,1);
+  const f3=clamp(((momentum[r.sector]??0)+1)/2,0,1);
+  const f4=r.prev?clamp(1-(months(r.prev.date,r.date)/GAP[r.prev.stage])/2,0,1):0.5;
+  c.f=[f1,f2,f3,f4]}
+function scoreAll(){for(const c of Object.values(companies)){const t=W.reduce((a,b)=>a+b,0)||1;c.parts=c.f.map((v,i)=>v*W[i]/t*100);c.score=Math.round(c.parts.reduce((a,b)=>a+b,0))}}
+scoreAll();const defaultRank=Object.values(companies).sort((a,b)=>b.score-a.score).map((c)=>c.slug);
+const follow={};for(const r of rounds)if(r.next)for(const a of r.inv)for(const b of r.next.inv)if(!r.inv.includes(b))(follow[a]??={})[b]=(follow[a][b]||0)+1;
+const likelyNext=(c)=>{const t={};for(const a of c.last.inv)for(const [b,n] of Object.entries(follow[a]||{}))if(!c.backers.includes(b))t[b]=(t[b]||0)+n;return Object.entries(t).sort((x,y)=>y[1]-x[1]).slice(0,5)};
+const shortest=(from,to,adj=G.adj)=>{if(from===to)return [from];const prev={[from]:null},Q=[from];while(Q.length){const v=Q.shift();for(const w of adj[v].keys())if(!(w in prev)){prev[w]=v;if(w===to){const p=[w];let x=v;while(x){p.unshift(x);x=prev[x]}return p}Q.push(w)}}return null};
+
+// =====================================================================  helpers
+const $=(id)=>document.getElementById(id);
+const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=(m)=>m==null?'n/a':m>=1000?'$'+(m/1000).toFixed(1).replace(/\.0$/,'')+'B':m>=1?'$'+(m>=100?Math.round(m):+m.toFixed(1))+'M':'$'+Math.round(m*1000)+'K';
+const fmtDay=(s)=>day(s).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const ago=(s)=>{const d=Math.round((day(TODAY)-day(s))/864e5);return d===0?'today':d===1?'1 day ago':d<45?d+' days ago':Math.round(d/30.4)+' mo ago'};
+const sc=(s)=>`var(${SCOL[s]||'--c7'})`;
+const cc=(i)=>i<0?'var(--line2)':`var(${['--c1','--c2','--c3','--c4','--c5','--c6','--c7'][i%7]})`;
+const fl=(k)=>k?`<a href="#investor-${FI[k].slug}">${esc(FI[k].name)}</a>`:'<span class="tag h">not named</span>';
+const cl=(c)=>`<a href="#company-${c.slug}">${esc(c.name)}</a>`;
+const mk=(col,d)=>`<i class="mk${d?' d':''}" style="--c:${col}"></i>`;
+const figs=(l)=>`<div class="figs">${l.map(([b,s,a])=>`<div><b class="${a?'a':''}">${b}</b><span>${s}</span></div>`).join('')}</div>`;
+const meter=(v,a)=>`<span class="meter"><i>${[0,1,2,3,4,5,6,7,8,9].map((k)=>`<b class="${a&&v>k*10?'a':''}" style="flex:1;${v>k*10?'':'background:transparent'}"></b>`).join('')}</i><span>${Math.round(v)}</span></span>`;
+const bars=(l,fmt)=>{if(!l.length)return '<p class="empty">Nothing yet.</p>';const top=Math.max(...l.map((x)=>x[1]),1e-9);return `<div class="rows">${l.map(([lab,v,hi],i)=>`<span>${lab}</span><i class="${(hi??i===0)?'a':''}" style="width:${Math.max(2,v/top*100)}%"></i><em>${fmt(v)}</em>`).join('')}</div>`};
+const card=(title,body,sub,opt='')=>`<section class="card ${opt}"><div class="ch"><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</div><div class="cb">${body}</div></section>`;
+const obs=[];const fig=(id,draw)=>{const el=$(id);if(!el)return;const s=el.querySelector('svg');const go=()=>{if(s.clientWidth&&s.clientHeight)draw(s,s.clientWidth,s.clientHeight)};const ro=new ResizeObserver(go);ro.observe(el);obs.push(ro);go();return go};
+const tip=$('tip');const showTip=(h,x,y)=>{tip.innerHTML=h;tip.style.display='block';tip.style.left=Math.min(x+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.min(y+14,innerHeight-tip.offsetHeight-8)+'px'};const hideTip=()=>{tip.style.display='none'};
+let toastT=0;const toast=(m)=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',2600)};
+const copy=async(text,msg)=>{try{await navigator.clipboard.writeText(text);toast(msg)}catch(e){toast('Copy is not available here')}};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('vnt-'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('vnt-'+k,JSON.stringify(v))}catch(e){}}};
+let watch=store.get('watch',{companies:['quietline-ai','monsoon-pay','cinder-grid'],funds:['MC','HL']});
+const lastVisit=addD(TODAY,-8);// sample dates are fixed, so 'new' means announced this week
+const isW=(t,id)=>watch[t].includes(id);
+const starBtn=(t,id)=>`<button type="button" class="star" data-star="${t}" data-id="${esc(id)}" aria-pressed="${isW(t,id)}">${isW(t,id)?'★ Watching':'☆ Watch'}</button>`;
+document.addEventListener('click',(e)=>{const b=e.target.closest('[data-star]');if(!b)return;const t=b.dataset.star,id=b.dataset.id;watch[t]=isW(t,id)?watch[t].filter((x)=>x!==id):[...watch[t],id];store.set('watch',watch);b.setAttribute('aria-pressed',isW(t,id));b.textContent=isW(t,id)?'★ Watching':'☆ Watch';toast(isW(t,id)?'Added to watchlist':'Removed from watchlist');renderNav()});
+const WIN={all:null,'12m':addM(TODAY,-12),'6m':addM(TODAY,-6),'90d':addD(TODAY,-90)};
+const segWin=(cur,id)=>`<div class="seg" id="${id}" role="group" aria-label="Time window">${Object.keys(WIN).map((k)=>`<button type="button" data-w="${k}" aria-pressed="${cur===k}">${k==='all'?'All':k}</button>`).join('')}</div>`;
+
+// =====================================================================  views
+const V={};const ST={feed:{q:'',sector:'',stage:'',sort:'date',dir:-1,page:0,win:'all'},inv:{sort:'rounds',dir:-1,win:'12m'},net:{asOf:TODAY,sector:'',a:'',b:'',labels:false,ties:2},cmp:['quietline-ai','northwind-compute','lumenfold'],pitch:{sector:'Fintech',stage:'Series A',have:[]},ask:'Which funds co-invest most often with Monsoon Ventures?'};
+
+V.feed={crumb:'/feed',html(){const week=rounds.filter((r)=>r.date>addD(TODAY,-8));const wsum=week.reduce((s,r)=>s+r.amount,0);const big=[...week].sort((a,b)=>b.amount-a.amount)[0];
+ const firstPairs=week.reduce((s,r)=>{let n=0;for(let i=0;i<r.inv.length;i++)for(let j=i+1;j<r.inv.length;j++){const e=G.edges.get(ek(r.inv[i],r.inv[j]));if(e&&e.rounds[0]===r)n++}return s+n},0);
+ const daily=[...Array(14)].map((_,i)=>{const d=addD(TODAY,-13+i);return [d,rounds.filter((r)=>r.date===d).reduce((s,r)=>s+r.amount,0)]});
+ return `<div class="hd"><div><h1>${money(wsum)} raised in ${week.length} rounds this week; <em>${esc(big.company)}</em> led with ${money(big.amount)}</h1><p class="lede">Every round from the four sources, deduplicated, matched to known funds and scored. ${rounds.filter((r)=>r.date>lastVisit).length} are new this week, marked <span class="tag a">new</span>.</p></div>
+ ${figs([[money(wsum),'this week',1],[week.length,'rounds'],[firstPairs,'first-time pairings'],[rounds.length,'rounds on file']])}</div>
+ ${card('Capital announced per day, last 14 days',`<div class="fig" id="fDaily" style="min-height:150px"><svg role="img" aria-label="Capital per day"></svg></div>`)}
+ <section class="card flush"><div class="ch"><div class="tools" style="flex:1"><input class="grow" id="fq" type="search" placeholder="Filter by company, fund, country" value="${esc(ST.feed.q)}" aria-label="Filter rounds">
+ <select id="fs" aria-label="Sector"><option value="">All sectors</option>${SECTORS.map((s)=>`<option${ST.feed.sector===s?' selected':''}>${s}</option>`).join('')}</select>
+ <select id="fst" aria-label="Stage"><option value="">All stages</option>${STAGES.map((s)=>`<option${ST.feed.stage===s?' selected':''}>${s}</option>`).join('')}</select>${segWin(ST.feed.win,'fw')}<button type="button" id="fcsv">Copy CSV</button></div></div>
+ <div class="scroll"><table class="stack"><thead><tr id="fh"></tr></thead><tbody id="fb"></tbody></table></div><p class="empty" id="fe" hidden style="padding:22px 14px">No rounds match.</p><div class="pager" id="fp"></div></section>
+ <p class="small">Score: chance of raising the next round within 12 to 18 months. Cohesion: earlier shared rounds among the round's funds. Sources: ${SRC.map((s,i)=>mk(`var(${['--c1','--c2','--c3','--c7'][i]})`)+esc(s)).join(' &nbsp; ')}. Buzz is not part of the score.</p>`},
+ after(){fig('fDaily',(s,w,h)=>{const m={l:4,r:4,t:22,b:22};const d=[...Array(14)].map((_,i)=>{const x=addD(TODAY,-13+i);return [x,rounds.filter((r)=>r.date===x)]});const mx=Math.max(...d.map(([,l])=>l.reduce((a,r)=>a+r.amount,0)),1);const bw=(w-m.l-m.r)/14;
+   s.innerHTML=d.map(([x,l],i)=>{let y=h-m.b;const tot=l.reduce((a,r)=>a+r.amount,0);return l.map((r)=>{const hh=(h-m.t-m.b)*r.amount/mx;y-=hh;return `<rect x="${m.l+i*bw+2}" y="${y}" width="${bw-4}" height="${Math.max(hh-1,1)}" fill="${sc(r.sector)}"><title>${esc(r.company)}: ${money(r.amount)}</title></rect>`}).join('')+(tot?`<text x="${m.l+i*bw+bw/2}" y="${y-6}" text-anchor="middle" class="${i===13?'a':''}">${w<560&&i%2?'':money(tot)}</text>`:'')+((i%(w<560?3:2)===0&&13-i>=(w<560?3:2))||i===13?`<text x="${m.l+i*bw+bw/2}" y="${h-4}" text-anchor="middle">${day(x).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</text>`:'')}).join('')+`<line x1="0" x2="${w}" y1="${h-m.b}" y2="${h-m.b}" stroke="var(--ink)"/>`});
+ const cols=[['date','Date','n'],['company','Company',''],['stage','Stage',''],['amount','Amount','n'],['lead','Lead',''],['score','Score',''],['cohesion','Cohesion','n'],['srcs','Sources','']];const P=25;
+ const draw=()=>{const f=ST.feed,q=f.q.toLowerCase();let l=rounds.filter((r)=>(!f.sector||r.sector===f.sector)&&(!f.stage||r.stage===f.stage)&&(!WIN[f.win]||r.date>=WIN[f.win])&&(!q||[r.company,r.country,r.sector,...r.inv.map((k)=>FI[k].name)].join(' ').toLowerCase().includes(q)));
+  const val=(r,k)=>k==='score'?companies[r.cs].score:k==='lead'?(r.lead?FI[r.lead].name:''):k==='cohesion'?(r.cohesion??-1):k==='srcs'?r.srcs.length:r[k];
+  l.sort((a,b)=>{const x=val(a,f.sort),y=val(b,f.sort);return (x>y?1:x<y?-1:0)*f.dir||b.id-a.id});ST.feed.rows=l;const pages=Math.max(1,Math.ceil(l.length/P));f.page=Math.min(f.page,pages-1);
+  $('fh').innerHTML=cols.map(([k,t,c])=>`<th class="s ${c}${f.sort===k?' on':''}" data-k="${k}" aria-sort="${f.sort===k?(f.dir>0?'ascending':'descending'):'none'}">${t}${f.sort===k?(f.dir>0?' ↑':' ↓'):''}</th>`).join('');
+  $('fb').innerHTML=l.slice(f.page*P,f.page*P+P).map((r)=>{const c=companies[r.cs];return `<tr><td class="n" data-l="Date">${fmtDay(r.date)}</td><td class="co" data-l="Company">${mk(sc(r.sector))}${cl(c)} ${r.date>lastVisit?'<span class="tag a">new</span>':''}${isW('companies',c.slug)?' <span class="small">★</span>':''}</td><td data-l="Stage">${esc(r.stage)}</td><td class="n" data-l="Amount">${money(r.amount)}</td><td data-l="Lead">${fl(r.lead)}${r.inv.length>1?` <span class="small m">+${r.inv.length-1}</span>`:''}</td><td data-l="Score">${c.last===r?meter(c.score,c.score>=70):'<span class="small">earlier round</span>'}</td><td class="n" data-l="Cohesion">${r.cohesion==null?'<span class="small">n/a</span>':r.cohesion.toFixed(2)}</td><td data-l="Sources">${r.srcs.map((s)=>`<span title="${esc(s)}">${mk(`var(${['--c1','--c2','--c3','--c7'][SRC.indexOf(s)]})`)}</span>`).join('')}${r.srcs.length>=3?'<span class="tag w">buzz</span>':''}</td></tr>`}).join('');
+  $('fe').hidden=!!l.length;$('fp').innerHTML=`<span>${l.length?f.page*P+1:0}–${Math.min(l.length,f.page*P+P)} of ${l.length}</span><button type="button" data-p="-1" ${f.page?'':'disabled'}>Previous</button><button type="button" data-p="1" ${f.page<pages-1?'':'disabled'}>Next</button>`};
+ draw();$('fq').oninput=(e)=>{ST.feed.q=e.target.value;ST.feed.page=0;draw()};$('fs').onchange=(e)=>{ST.feed.sector=e.target.value;ST.feed.page=0;draw()};$('fst').onchange=(e)=>{ST.feed.stage=e.target.value;ST.feed.page=0;draw()};
+ $('fw').onclick=(e)=>{const b=e.target.closest('[data-w]');if(!b)return;ST.feed.win=b.dataset.w;ST.feed.page=0;$('fw').querySelectorAll('button').forEach((x)=>x.setAttribute('aria-pressed',x===b));draw()};
+ $('fh').onclick=(e)=>{const th=e.target.closest('th');if(!th)return;const k=th.dataset.k;ST.feed.dir=ST.feed.sort===k?-ST.feed.dir:(['company','lead','stage'].includes(k)?1:-1);ST.feed.sort=k;draw()};
+ $('fp').onclick=(e)=>{const b=e.target.closest('[data-p]');if(!b)return;ST.feed.page+=+b.dataset.p;draw();$('fh').scrollIntoView({block:'start'})};
+ $('fcsv').onclick=()=>copy(['date,company,sector,country,stage,amount_usd_m,lead,investors,cohesion,score,sources',...ST.feed.rows.map((r)=>[r.date,r.company,r.sector,r.country,r.stage,r.amount,r.lead?FI[r.lead].name:'','"'+r.inv.map((k)=>FI[k].name).join('; ')+'"',r.cohesion??'',companies[r.cs].score,'"'+r.srcs.join('; ')+'"'].join(','))].join('\n'),`Copied ${ST.feed.rows.length} rounds as CSV`)}};
+
+V.companies={crumb:'/companies',html(){const list=Object.values(companies).sort((a,b)=>b.score-a.score);const top=list[0];
+ return `<div class="hd"><div><h1><em>${esc(top.name)}</em> leads ${list.length} companies on next-round score</h1><p class="lede">Score is the chance of raising the next round within 12 to 18 months, from four factors. Weights are placeholders; try your own in the score lab on the research page.</p></div>${figs([[list.length,'companies'],[list.filter((c)=>c.score>=70).length,'score 70 or more',1],[money(median(list.map((c)=>c.total))),'median raised']])}</div>
+ <section class="card flush"><div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Company</th><th>Sector</th><th>Last round</th><th class="n">Raised</th><th>Score</th><th>Mix</th><th></th></tr></thead><tbody>${list.map((c,i)=>`<tr><td class="n" data-l="Rank">${i+1}</td><td class="co" data-l="Company">${cl(c)}</td><td data-l="Sector">${mk(sc(c.sector))}${esc(c.sector)}</td><td data-l="Last round"><span class="m">${esc(c.last.stage)}, ${money(c.last.amount)}</span> <span class="small">${ago(c.last.date)}</span></td><td class="n" data-l="Raised">${money(c.total)}</td><td data-l="Score">${meter(c.score,i<3)}</td><td data-l="Mix"><div class="split" style="margin:0;width:120px;height:10px">${c.parts.map((p,k)=>`<div style="width:${p}%;background:var(${FCOL[k]})"></div>`).join('')}</div></td><td>${starBtn('companies',c.slug)}</td></tr>`).join('')}</tbody></table></div></section>`}};
+
+V.company={crumb:'/companies/',html(s){const c=companies[s]||Object.values(companies).sort((a,b)=>b.score-a.score)[0];this.c=c;const r=c.last;const nx=likelyNext(c);
+ const peers=Object.values(companies).filter((x)=>x.sector===c.sector).sort((a,b)=>b.score-a.score);const rank=peers.indexOf(c)+1;
+ return `<div class="hd"><div><p class="small m"><a href="#companies">companies</a> / ${esc(slug(c.sector))}</p><h1><em>${esc(c.name)}</em> scores ${c.score}, ${rank===1?'top':'#'+rank} of ${peers.length} in ${esc(c.sector.startsWith('AI')?c.sector:c.sector.toLowerCase())}</h1>
+ <p class="lede">${esc(c.country)}. Last raised ${money(r.amount)} at ${esc(r.stage)} on ${fmtDay(r.date)}${r.lead?', led by '+fl(r.lead):''}. ${c.rounds.length} round${c.rounds.length>1?'s':''} and ${c.backers.length} backers on file.</p><div class="tools" style="margin-top:12px">${starBtn('companies',c.slug)}<a href="#compare" data-cmp="${c.slug}">Compare with others</a></div></div>
+ ${figs([[c.score,'next-round score',1],[r.cohesion==null?'n/a':r.cohesion.toFixed(2),'syndicate cohesion'],[money(c.total),'raised in total'],[c.rounds.reduce((s,x)=>s+x.srcs.length,0),'source mentions']])}</div>
+ <div class="g73"><div class="stk">${card('Why the score is '+c.score,`<div class="split">${c.parts.map((p,k)=>`<div title="${FACT[k]}" style="width:${p}%;background:var(${FCOL[k]})"></div>`).join('')}</div><div class="rows">${c.parts.map((p,k)=>`<span>${mk(`var(${FCOL[k]})`)}${FACT[k]}</span><i style="width:${c.f[k]*100}%;background:var(${FCOL[k]})"></i><em>${p.toFixed(1)} of ${(W[k]/W.reduce((a,b)=>a+b,0)*100).toFixed(0)}</em>`).join('')}</div><p class="small" style="margin:12px 0 0">Cohesion is shown but not counted: it joins the score only if the research test finds it predicts the next round.</p>`,'Each factor’s points. Bars show how strong the company is on that factor, 0 to 1.')}
+ ${card('Funding history',`<div class="fig" id="cHist" style="min-height:190px"><svg role="img" aria-label="Rounds over time"></svg></div><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Stage</th><th class="n">Amount</th><th>Investors</th><th class="n">Cohesion</th><th>Sources</th></tr></thead><tbody>${c.rounds.slice().reverse().map((x)=>`<tr><td data-l="Date" class="m">${fmtDay(x.date)}</td><td data-l="Stage">${esc(x.stage)}</td><td class="n" data-l="Amount">${money(x.amount)}</td><td data-l="Investors">${x.inv.length?x.inv.map(fl).join(', '):fl(null)+' <span class="small">Form D filing</span>'}</td><td class="n" data-l="Cohesion">${x.cohesion==null?'n/a':x.cohesion.toFixed(2)}</td><td data-l="Sources" class="small">${x.srcs.map(esc).join(', ')}</td></tr>`).join('')}</tbody></table></div>`)}</div>
+ <div class="stk">${card('Likely next investors',nx.length?bars(nx.map(([k,n])=>[fl(k),n]),(v)=>v+' follow-on'+(v>1?'s':'')):'<p class="empty">No follow-on pattern yet for these backers.</p>','Funds that joined later rounds after this company’s current backers invested.')}
+ ${card('How the round was announced',`<dl class="facts"><dt>Framing score</dt><dd class="m">${r.framing} / 100</dd><dt>Headline investor</dt><dd>${r.sig[0]?'Yes':'No'}</dd><dt>Notable angels</dt><dd class="m">${r.sig[1]}</dd><dt>Founder pedigree</dt><dd>${r.sig[2]?'Mentioned':'Not mentioned'}</dd><dt>Hype words</dt><dd>${r.sig[3]?['"oversubscribed"','"top-tier"','"category-defining"'].slice(0,r.sig[3]).join(', '):'None'}</dd></dl>`)}
+ ${card('Extracted from the article',r.hidden?`<div class="hatchbox"><b>FORM D</b> The filing lists the raise but names no investors. They stay blank until a news source names them.</div>`:`<p class="quote">“${esc(c.name)} has raised <b>${money(r.amount)}</b> in a <b>${esc(r.stage)}</b> round led by <b>${esc(FI[r.lead].name)}</b>${r.inv.length>1?', with participation from '+esc(r.inv.slice(1).map((k)=>FI[k].name).join(', ')):''}.”</p><p class="small" style="margin:0">Sample sentence from ${esc(r.srcs[0])}. Extraction confidence <span class="m">${Math.round(r.conf*100)}%</span>${r.conf<.8?' <span class="tag w">review</span>':''}.</p>`)}
+ ${card('Peers in '+esc(c.sector),bars(peers.slice(0,6).map((p)=>[p===c?`<b>${esc(p.name)}</b>`:cl(p),p.score,p===c]),(v)=>String(v)))}</div></div>`},
+ after(){const c=this.c;fig('cHist',(s,w,h)=>{const m={l:16,r:16,t:30,b:30};const rs=c.rounds;const t0=+day(rs[0].date)-864e5*60,t1=+day(TODAY);const X=(d)=>m.l+(+day(d)-t0)/(t1-t0)*(w-m.l-m.r);const mx=Math.max(...rs.map((r)=>r.amount));const R=(a)=>5+Math.sqrt(a/mx)*Math.min(38,h/3.2);const y=h/2;
+  s.innerHTML=`<line x1="${m.l}" x2="${w-m.r}" y1="${y}" y2="${y}" stroke="var(--line2)"/>`+rs.map((r,i)=>{const x=X(r.date),z=R(r.amount),last=r===c.last;return `<rect x="${x-z}" y="${y-z}" width="${2*z}" height="${2*z}" fill="${last?'var(--acc)':r.stage==='Debt'?'var(--line2)':'var(--ink2)'}" fill-opacity="${last?1:.75}"/><text class="${last?'a':'k'}" x="${x}" y="${y-z-8}" text-anchor="middle">${money(r.amount)}</text><text x="${x}" y="${y+z+16}" text-anchor="middle">${w<560?r.stage.replace('Series ',''):esc(r.stage)+' '+day(r.date).toLocaleDateString('en-US',{month:'short',year:'2-digit'})}</text>`}).join('')})}};
+
+V.investors={crumb:'/investors',html(){return `<div class="hd"><div><h1>Who invests, how often, and with whom</h1><p class="lede">Every fund on file, ranked by activity in the window you pick. Lead rate is the share of their rounds they led; check size is their round divided by the number of named investors, a rough estimate.</p></div>${figs([[FIDS.length,'funds'],[G.edges.size,'co-investor pairs'],[G.K,'clusters',1]])}</div>
+ <section class="card flush"><div class="ch">${segWin(ST.inv.win,'iw')}<span class="small" style="flex-basis:auto">Click a column to sort.</span></div><div class="scroll"><table class="stack"><thead><tr id="ih"></tr></thead><tbody id="ib"></tbody></table></div></section>`},
+ after(){const cols=[['name','Fund',''],['kind','Type',''],['rounds','Rounds','n'],['led','Led','n'],['rate','Lead rate','n'],['check','Est. check','n'],['between','Betweenness','n'],['top','Top sector',''],['w','','']];
+ const draw=()=>{const s=ST.inv;const l=FIDS.map((k)=>{const v=FI[k];const rs=v.rounds.filter((r)=>!WIN[s.win]||r.date>=WIN[s.win]);const sec={};for(const r of rs)sec[r.sector]=(sec[r.sector]||0)+1;return {k,name:v.name,kind:v.kind,rounds:rs.length,led:rs.filter((r)=>r.lead===k).length,rate:rs.length?rs.filter((r)=>r.lead===k).length/rs.length:0,check:rs.length?median(rs.map((r)=>r.amount/r.inv.length)):0,between:G.between[k],top:Object.entries(sec).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}});
+  l.sort((a,b)=>{const x=a[s.sort],y=b[s.sort];return (x>y?1:x<y?-1:0)*s.dir});
+  $('ih').innerHTML=cols.map(([k,t,c])=>`<th class="${k!=='w'?'s':''} ${c}${s.sort===k?' on':''}" data-k="${k}">${t}${s.sort===k?(s.dir>0?' ↑':' ↓'):''}</th>`).join('');
+  $('ib').innerHTML=l.map((x)=>`<tr><td class="co" data-l="Fund">${mk(cc(G.comm[x.k]))}${fl(x.k)}</td><td data-l="Type">${esc(x.kind)}</td><td class="n" data-l="Rounds">${x.rounds}</td><td class="n" data-l="Led">${x.led}</td><td class="n" data-l="Lead rate">${Math.round(x.rate*100)}%</td><td class="n" data-l="Est. check">${x.check?money(x.check):'n/a'}</td><td class="n" data-l="Betweenness">${(x.between*100).toFixed(1)}</td><td data-l="Top sector">${x.top?mk(sc(x.top))+esc(x.top):''}</td><td>${starBtn('funds',x.k)}</td></tr>`).join('')};
+ draw();$('iw').onclick=(e)=>{const b=e.target.closest('[data-w]');if(!b)return;ST.inv.win=b.dataset.w;$('iw').querySelectorAll('button').forEach((x)=>x.setAttribute('aria-pressed',x===b));draw()};
+ $('ih').onclick=(e)=>{const th=e.target.closest('th.s');if(!th)return;const k=th.dataset.k;ST.inv.dir=ST.inv.sort===k?-ST.inv.dir:(['name','kind','top'].includes(k)?1:-1);ST.inv.sort=k;draw()}}};
+
+V.investor={crumb:'/investors/',html(s){const k=fundBySlug[s]||'MC';this.k=k;const v=FI[k];const co=[...G.adj[k]].sort((a,b)=>b[1]-a[1]).slice(0,6);const sec={},st={};for(const r of v.rounds){sec[r.sector]=(sec[r.sector]||0)+1;st[r.stage]=(st[r.stage]||0)+1}
+ const recent=v.rounds.filter((r)=>r.date>=addM(TODAY,-12));const lastLed=[...v.rounds].reverse().find((r)=>r.lead===k);const topSec=Object.entries(sec).sort((a,b)=>b[1]-a[1])[0];const fol=Object.entries(follow[k]||{}).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ const opener=`Hi ${v.partner}, I've been tracking ${v.name}'s activity: ${recent.length} rounds in the last 12 months${topSec?', most of them in '+topSec[0].toLowerCase():''}${lastLed?`, most recently leading ${lastLed.company}'s ${money(lastLed.amount)} ${lastLed.stage}`:''}. ${co[0]?`You've co-invested with ${FI[co[0][0]].name} ${co[0][1]} times, more than any other fund.`:''} I'd love to learn how you think about ${topSec?topSec[0].toLowerCase():'the market'} at the ${Object.entries(st).sort((a,b)=>b[1]-a[1])[0][0]} stage.`;
+ this.opener=opener;
+ return `<div class="hd"><div><p class="small m"><a href="#investors">investors</a> / ${esc(v.slug)}</p><h1>${mk(cc(G.comm[k]))}<em>${esc(v.name)}</em></h1><p class="lede">${esc(v.kind)} investor in cluster ${G.comm[k]+1}. Partner on led deals: ${esc(v.partner)}. Focus: ${esc(v.stages.join(', '))}.</p><div class="tools" style="margin-top:12px">${starBtn('funds',k)}<a href="#network" data-focus="${k}">Show on the network map</a></div></div>
+ ${figs([[v.rounds.length,'rounds'],[v.led,'led',1],[recent.length,'last 12 months'],[(G.between[k]*100).toFixed(1),'betweenness']])}</div>
+ <div class="g73"><div class="stk">${card('Portfolio',`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Company</th><th>Stage</th><th class="n">Round</th><th>Role</th></tr></thead><tbody>${[...v.rounds].reverse().map((r)=>`<tr><td class="m" data-l="Date">${fmtDay(r.date)}</td><td class="co" data-l="Company">${mk(sc(r.sector))}${cl(companies[r.cs])}</td><td data-l="Stage">${esc(r.stage)}</td><td class="n" data-l="Round">${money(r.amount)}</td><td data-l="Role">${r.lead===k?'<span class="tag a">lead</span>':'<span class="tag">participant</span>'}</td></tr>`).join('')}</tbody></table></div>`)}
+ ${card('Outreach opener',`<p class="opener" id="opener">${esc(opener)}</p><div class="tools" style="margin-top:10px"><button type="button" id="copyOp">Copy opener</button><span class="small">Built from this fund's data, for VC recruiting or founder outreach.</span></div>`,'A specific, data-backed first line instead of a generic note.')}</div>
+ <div class="stk">${card('Frequent co-investors',co.length?bars(co.map(([j,n])=>[fl(j),n]),(x)=>x+' rounds'):'<p class="empty">Invests alone so far.</p>')}
+ ${card('Who follows this fund',fol.length?bars(fol.map(([j,n])=>[fl(j),n]),(x)=>x+'×'):'<p class="empty">No follow-on rounds yet.</p>','Funds that joined a company’s next round after this one invested.')}
+ ${card('Mix',`<h3>Sectors</h3>${bars(Object.entries(sec).sort((a,b)=>b[1]-a[1]).map(([s2,n])=>[mk(sc(s2))+esc(s2),n,false]),(x)=>String(x))}<h3 style="margin-top:14px">Stages</h3>${bars(STAGES.filter((x)=>st[x]).map((x)=>[esc(x),st[x],false]),(y)=>String(y))}`)}</div></div>`},
+ after(){$('copyOp').onclick=()=>copy(this.opener,'Opener copied')}};
+
+let posCache=null;
+function layout(){if(posCache)return posCache;let s2=7;const r2=()=>(s2=s2*16807%2147483647)/2147483647;const p={};const K=G.K||1;
+ FIDS.forEach((k)=>{const a=(Math.max(G.comm[k],0))/K*Math.PI*2;p[k]={x:Math.cos(a)*.6+(r2()-.5)*.4,y:Math.sin(a)*.6+(r2()-.5)*.4,vx:0,vy:0}});
+ for(let it=0;it<600;it++){const t=1-it/600;for(let i=0;i<FIDS.length;i++)for(let j=i+1;j<FIDS.length;j++){const a=p[FIDS[i]],b=p[FIDS[j]];const dx=a.x-b.x,dy=a.y-b.y,d2=Math.max(dx*dx+dy*dy,.004);const f=.03/d2;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f}
+  for(const e of G.edges.values()){const a=p[e.a],b=p[e.b];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1e-3;const same=G.comm[e.a]===G.comm[e.b];const f=(d-(same?.32:.7))*(same?.03:.006)*Math.min(e.n,4);a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}
+  const cen={};for(const k of FIDS){const c=G.comm[k];(cen[c]??={x:0,y:0,n:0});cen[c].x+=p[k].x;cen[c].y+=p[k].y;cen[c].n++}
+  for(const k of FIDS){const q=p[k],c=cen[G.comm[k]];q.vx+=(c.x/c.n-q.x)*.05-q.x*.012;q.vy+=(c.y/c.n-q.y)*.05-q.y*.012;q.x+=q.vx*t;q.y+=q.vy*t;q.vx*=.5;q.vy*=.5}}
+ const lay=FIDS.filter((k)=>G.adj[k].size);const xs=lay.map((k)=>p[k].x),ys=lay.map((k)=>p[k].y);const [x0,x1,y0,y1]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];FIDS.forEach((k)=>{p[k].x=clamp((p[k].x-x0)/(x1-x0||1),0,1);p[k].y=clamp((p[k].y-y0)/(y1-y0||1),0,1)});return posCache=p}
+const MONTHS=(()=>{const out=[];let d=rounds[0].date.slice(0,7)+'-01';while(d<=TODAY){out.push(d);d=addM(d,1)}out.push(TODAY);return [...new Set(out)]})();
+V.network={crumb:'/network',html(){const n=ST.net;return `<div class="hd"><div><h1 id="nTitle"></h1><p class="lede">Each line joins two funds that invested in the same round; thicker means more shared rounds, and the Ties filter hides one-off pairings. Clusters come from Louvain community detection, recomputed for the date and sector you pick. Drag a fund to untangle, click it to focus.</p></div><div id="nFigs"></div></div>
+ <section class="card"><div class="ch"><label class="small" for="nAs" style="flex-basis:auto">As of</label><input type="range" id="nAs" min="0" max="${MONTHS.length-1}" value="${MONTHS.indexOf(n.asOf)<0?MONTHS.length-1:MONTHS.indexOf(n.asOf)}" style="flex:1 1 200px;width:auto" aria-label="Network as of date"><span class="m" id="nAsL" style="min-width:7.5em"></span>
+ <select id="nSec" aria-label="Sector"><option value="">All sectors</option>${SECTORS.map((s)=>`<option${n.sector===s?' selected':''}>${s}</option>`).join('')}</select><button type="button" id="nPlay">▶ Play</button><div class="seg" id="nTie" role="group" aria-label="Minimum shared rounds">${[1,2,3].map((t)=>`<button type="button" data-t="${t}" aria-pressed="${n.ties===t}">Ties ${t}+</button>`).join('')}</div><button type="button" id="nLab" aria-pressed="${n.labels}">All labels</button></div>
+ <div class="cb" style="padding:8px 14px 0"><div class="chips" id="nLeg"></div></div><div class="fig xl" id="net"><svg role="img" aria-label="Co-investment network"></svg></div></section>
+ <div class="g3">${card('Path finder',`<div class="tools"><select id="pa" aria-label="From fund"><option value="">From fund…</option>${FIDS.map((k)=>`<option value="${k}"${n.a===k?' selected':''}>${esc(FI[k].name)}</option>`).join('')}</select><select id="pb" aria-label="To fund"><option value="">To fund…</option>${FIDS.map((k)=>`<option value="${k}"${n.b===k?' selected':''}>${esc(FI[k].name)}</option>`).join('')}</select></div><div id="pOut" style="margin-top:12px"></div>`,'The shortest chain of co-investors between two funds: who could make the intro.')}
+ ${card('Connectors','<div id="nConn"></div>','Funds on the most shortest paths between other funds.')}${card('Repeat partners','<div id="nPairs"></div>','Pairs with the most shared rounds.')}</div>`},
+ after(){const n=ST.net;const p=layout();let hover=null,drag=null,play=0;
+ const cur=()=>{const list=rounds.filter((r)=>r.date<=n.asOf&&(!n.sector||r.sector===n.sector));return graph(n.asOf+'|'+n.sector,list)};
+ const side=()=>{const g=cur();const conn=[...g.active].sort((a,b)=>g.between[b]-g.between[a]).slice(0,6);const pairs=[...g.edges.values()].sort((a,b)=>b.n-a.n).slice(0,6);
+  $('nAsL').textContent=fmtDay(n.asOf);$('nTitle').innerHTML=g.active.length?`${g.K} clusters among ${g.active.length} funds; <em>${esc(FI[conn[0]].name)}</em> bridges the most`:'No co-investments in this slice yet';
+  $('nFigs').innerHTML=figs([[g.active.length,'active funds'],[g.edges.size,'pairs'],[g.K,'clusters',1],[g.active.length>1?Math.round(g.edges.size/(g.active.length*(g.active.length-1)/2)*100)+'%':'n/a','density']]);
+  $('nLeg').innerHTML=[...Array(g.K)].map((_,i)=>{const mem=g.active.filter((k)=>g.comm[k]===i);const sec={};for(const k of mem)for(const r of FI[k].rounds)sec[r.sector]=(sec[r.sector]||0)+1;const top=Object.entries(sec).sort((a,b)=>b[1]-a[1])[0];return `<span class="tag">${mk(cc(i))}Cluster ${i+1}: ${mem.length} funds${top?', mostly '+esc(top[0]):''}</span>`}).join('');
+  $('nConn').innerHTML=bars(conn.map((k)=>[fl(k),g.between[k]*100]),(v)=>v.toFixed(1));$('nPairs').innerHTML=bars(pairs.map((e)=>[`${fl(e.a)} + ${fl(e.b)}`,e.n]),(v)=>v+' rounds');
+  const a=$('pa').value,b=$('pb').value;n.a=a;n.b=b;const path=a&&b?shortest(a,b,g.adj):null;n.path=path;
+  $('pOut').innerHTML=!a||!b?'<p class="small" style="margin:0">Pick two funds.</p>':!path?'<p class="small" style="margin:0">No chain connects them in this slice.</p>':`<p style="margin:0 0 6px"><b class="m">${path.length-1}</b> step${path.length>2?'s':''}</p>`+path.map((k,i)=>`<div>${mk(cc(g.comm[k]),i>0&&i<path.length-1)}${fl(k)}${i<path.length-1?` <span class="small m">— ${g.edges.get(ek(k,path[i+1])).n} shared →</span>`:''}</div>`).join('')};
+ const draw=fig('net',(s,w,h)=>{const g=cur();const pad=w<560?30:70;const X=(k)=>pad+p[k].x*(w-2*pad),Y=(k)=>34+p[k].y*(h-72);const R=(k)=>4+Math.sqrt(g.adj[k].size?FI[k].rounds.filter((r)=>r.date<=n.asOf).length:0)*2.6;
+  const focus=hover||n.focus||null;const topLab=new Set([...g.active].sort((a,b)=>g.adj[b].size+g.between[b]*40-(g.adj[a].size+g.between[a]*40)).slice(0,w<560?4:8));const near=focus&&g.adj[focus]?new Set([focus,...g.adj[focus].keys()]):null;const onPath=new Set();if(n.path)for(let i=0;i<n.path.length-1;i++)onPath.add(ek(n.path[i],n.path[i+1]));const pathNodes=new Set(n.path||[]);
+  const ed=[...g.edges.values()].filter((e)=>e.n>=n.ties||onPath.has(ek(e.a,e.b))).map((e)=>{const k=ek(e.a,e.b);const hot=onPath.has(k)||(focus&&(e.a===focus||e.b===focus));const dim=(near&&!hot)||(n.path&&!onPath.has(k));return `<line x1="${X(e.a)}" y1="${Y(e.a)}" x2="${X(e.b)}" y2="${Y(e.b)}" stroke="${hot?'var(--acc)':'var(--ink2)'}" stroke-opacity="${hot?.9:dim?.06:.28}" stroke-width="${.7+Math.min(e.n,6)*.75}"/>`}).join('');
+  const nd=FIDS.filter((k)=>g.adj[k].size).map((k)=>{const z=R(k);const dim=(near&&!near.has(k))||(n.path&&!pathNodes.has(k));const lab=n.labels||k===focus||pathNodes.has(k)||topLab.has(k);return `<g data-k="${k}" style="cursor:pointer" opacity="${dim?.22:1}"><rect x="${X(k)-z}" y="${Y(k)-z}" width="${2*z}" height="${2*z}" fill="${cc(g.comm[k])}" stroke="${k===focus||pathNodes.has(k)?'var(--ink)':'var(--raise)'}" stroke-width="2"/>${lab?`<text x="${X(k)}" y="${Y(k)+z+13}" text-anchor="middle" class="${k===focus?'k':''}">${esc(w<560?FI[k].name.split(' ')[0]:FI[k].name)}</text>`:''}</g>`}).join('');
+  s.innerHTML=ed+nd;
+  s.onpointerdown=(e)=>{const t=e.target.closest('g[data-k]');if(!t)return;e.preventDefault();drag={k:t.dataset.k,x:e.clientX,y:e.clientY,moved:false};s.setPointerCapture(e.pointerId)};
+  s.onpointermove=(e)=>{const b=s.getBoundingClientRect();if(drag){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;if(drag.moved){p[drag.k].x=clamp((e.clientX-b.left-pad)/(w-2*pad),0,1);p[drag.k].y=clamp((e.clientY-b.top-34)/(h-72),0,1);hideTip();draw()}return}
+   const t=e.target.closest('g[data-k]');const k=t?t.dataset.k:null;if(k!==hover){hover=k;draw()}if(k)showTip(`<b>${esc(FI[k].name)}</b><br>${g.adj[k].size} co-investors · cluster ${g.comm[k]+1}<br>betweenness ${(g.between[k]*100).toFixed(1)}`,e.clientX,e.clientY);else hideTip()};
+  s.onpointerup=()=>{if(drag&&!drag.moved){n.focus=n.focus===drag.k?null:drag.k;draw()}drag=null};
+  s.onpointerleave=()=>{if(!drag){hover=null;hideTip();draw()}};
+  s.ondblclick=(e)=>{const t=e.target.closest('g[data-k]');if(t)location.hash='#investor-'+FI[t.dataset.k].slug}});
+ const upd=()=>{side();draw()};
+ $('nAs').oninput=(e)=>{n.asOf=MONTHS[+e.target.value];upd()};$('nSec').onchange=(e)=>{n.sector=e.target.value;upd()};$('pa').onchange=upd;$('pb').onchange=upd;
+ $('nTie').onclick=(e)=>{const b=e.target.closest('[data-t]');if(!b)return;n.ties=+b.dataset.t;$('nTie').querySelectorAll('button').forEach((x)=>x.setAttribute('aria-pressed',x===b));draw()};
+ $('nLab').onclick=(e)=>{n.labels=!n.labels;e.target.setAttribute('aria-pressed',n.labels);draw()};
+ $('nPlay').onclick=(e)=>{if(play){clearInterval(play);play=0;e.target.textContent='▶ Play';return}let i=0;e.target.textContent='❚❚ Pause';play=setInterval(()=>{if(!$('nAs')){clearInterval(play);return}$('nAs').value=i;n.asOf=MONTHS[i];upd();if(++i>=MONTHS.length){clearInterval(play);play=0;e.target.textContent='▶ Play'}},matchMedia('(prefers-reduced-motion: reduce)').matches?20:220)};
+ side();draw()}};
+document.addEventListener('click',(e)=>{const f=e.target.closest('[data-focus]');if(f){ST.net.focus=f.dataset.focus}const c=e.target.closest('[data-cmp]');if(c&&!ST.cmp.includes(c.dataset.cmp)){ST.cmp=[c.dataset.cmp,...ST.cmp].slice(0,3)}});
+
+V.watchlist={crumb:'/watchlist',html(){const cos=watch.companies.map((s)=>companies[s]).filter(Boolean);const fs=watch.funds.filter((k)=>FI[k]);
+ const news=rounds.filter((r)=>r.date>lastVisit&&(watch.companies.includes(r.cs)||r.inv.some((k)=>watch.funds.includes(k)))).reverse();
+ return `<div class="hd"><div><h1>${news.length?`<em>${news.length}</em> new round${news.length>1?'s':''} touch your watchlist this week`:'Nothing new on your watchlist this week'}</h1><p class="lede">Star companies and funds anywhere in the tracker. Stars are kept in this browser only. New means announced this week, since ${fmtDay(addD(lastVisit,1))}.</p></div>${figs([[cos.length,'companies'],[fs.length,'funds'],[news.length,'new rounds',1]])}</div>
+ ${news.length?card('New this week',`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Company</th><th>Round</th><th>Why it’s here</th></tr></thead><tbody>${news.map((r)=>`<tr><td class="m" data-l="Date">${fmtDay(r.date)}</td><td class="co" data-l="Company">${cl(companies[r.cs])}</td><td data-l="Round" class="m">${esc(r.stage)}, ${money(r.amount)}</td><td data-l="Why">${watch.companies.includes(r.cs)?'Watched company':'Watched fund: '+r.inv.filter((k)=>watch.funds.includes(k)).map(fl).join(', ')}</td></tr>`).join('')}</tbody></table></div>`,null,'flush'):''}
+ <div class="g2">${card('Companies',cos.length?`<div class="rows">${cos.map((c)=>`<span>${mk(sc(c.sector))}${cl(c)}</span><span class="small m">${esc(c.last.stage)} · ${ago(c.last.date)}</span><em>score ${c.score}</em>`).join('')}</div>`:'<p class="empty">No companies yet. Use ☆ Watch on a company page.</p>')}
+ ${card('Funds',fs.length?`<div class="rows">${fs.map((k)=>{const r=[...FI[k].rounds].pop();return `<span>${mk(cc(G.comm[k]))}${fl(k)}</span><span class="small">last: ${r?cl(companies[r.cs]):'none'}</span><em>${r?ago(r.date):''}</em>`}).join('')}</div>`:'<p class="empty">No funds yet.</p>')}</div>`}};
+
+V.pitch={crumb:'/tools/pitch',html(){const p=ST.pitch;return `<div class="hd"><div><h1>Who should you pitch?</h1><p class="lede">For founders: pick your sector and the round you're raising. Funds are ranked on how often they back this sector, how often they write this stage, whether they lead, and how recently they were active. Add funds already on your cap table to see warm-intro paths.</p></div></div>
+ <section class="card"><div class="ch"><select id="ps" aria-label="Sector">${SECTORS.map((s)=>`<option${p.sector===s?' selected':''}>${s}</option>`).join('')}</select><select id="pst" aria-label="Stage">${STAGES.filter((s)=>s!=='Debt').map((s)=>`<option${p.stage===s?' selected':''}>${s}</option>`).join('')}</select>
+ <select id="ph" aria-label="Add a current investor"><option value="">+ Add a current investor</option>${FIDS.map((k)=>`<option value="${k}">${esc(FI[k].name)}</option>`).join('')}</select><span id="phl" class="chips"></span></div><div class="cb" id="pOutT"></div></section>`},
+ after(){const p=ST.pitch;const draw=()=>{p.sector=$('ps').value;p.stage=$('pst').value;
+  $('phl').innerHTML=p.have.map((k)=>`<button type="button" class="star" data-rm="${k}">${esc(FI[k].name)} ✕</button>`).join('');
+  const res=FIDS.filter((k)=>!p.have.includes(k)).map((k)=>{const rs=FI[k].rounds;const inS=rs.filter((r)=>r.sector===p.sector).length;const atSt=rs.filter((r)=>r.stage===p.stage).length;const leads=rs.filter((r)=>r.stage===p.stage&&r.lead===k).length;const rec=rs.filter((r)=>r.date>=addM(TODAY,-12)).length;
+   const s=(Math.min(inS,6)/6)*40+(Math.min(atSt,6)/6)*30+(atSt?leads/atSt:0)*15+(Math.min(rec,6)/6)*15;let warm=null;for(const h of p.have){const pa=shortest(h,k);if(pa&&(!warm||pa.length<warm.length))warm=pa}return {k,s,inS,atSt,leads,rec,warm}}).filter((x)=>x.inS||x.atSt).sort((a,b)=>b.s-a.s).slice(0,10);
+  $('pOutT').innerHTML=res.length?`<div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Fund</th><th>Fit</th><th class="n">${esc(p.sector)} rounds</th><th class="n">${esc(p.stage)} rounds</th><th class="n">Led at stage</th><th class="n">Last 12 mo</th><th>Warm path</th></tr></thead><tbody>${res.map((x,i)=>`<tr><td class="n" data-l="#">${i+1}</td><td class="co" data-l="Fund">${mk(cc(G.comm[x.k]))}${fl(x.k)}</td><td data-l="Fit">${meter(x.s,i<3)}</td><td class="n" data-l="In sector">${x.inS}</td><td class="n" data-l="At stage">${x.atSt}</td><td class="n" data-l="Led">${x.leads}</td><td class="n" data-l="Recent">${x.rec}</td><td data-l="Warm path">${!p.have.length?'<span class="small">add your investors</span>':x.warm?`<span class="m">${x.warm.length-1} step${x.warm.length>2?'s':''}</span> <span class="small">via ${x.warm.slice(0,-1).map((k)=>esc(FI[k].name)).join(' → ')}</span>`:'<span class="small">no path</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No fund on file has backed this sector or stage yet.</p>'};
+  draw();$('ps').onchange=draw;$('pst').onchange=draw;$('ph').onchange=(e)=>{const k=e.target.value;if(k&&!p.have.includes(k))p.have.push(k);e.target.value='';draw()};$('phl').onclick=(e)=>{const b=e.target.closest('[data-rm]');if(!b)return;p.have=p.have.filter((k)=>k!==b.dataset.rm);draw()}}};
+
+V.compare={crumb:'/tools/compare',html(){const cs=ST.cmp.map((s)=>companies[s]).filter(Boolean);const opts=(cur,i)=>`<select data-i="${i}" aria-label="Company ${i+1}"><option value="">${i===2?'Add a third company…':'Pick a company…'}</option>${Object.values(companies).sort((a,b)=>a.name.localeCompare(b.name)).map((c)=>`<option value="${c.slug}"${cur===c.slug?' selected':''}>${esc(c.name)}</option>`).join('')}</select>`;
+ const lead=cs.length?[...cs].sort((a,b)=>b.score-a.score)[0]:null;
+ return `<div class="hd"><div><h1>${lead&&cs.length>1?`<em>${esc(lead.name)}</em> scores highest of the ${cs.length}`:'Compare companies'}</h1><p class="lede">Side by side: score, the four factors, funding path and backers. Shared backers are marked.</p></div></div>
+ <div class="tools" id="cSel">${[0,1,2].map((i)=>opts(ST.cmp[i],i)).join('')}</div>
+ ${cs.length?`<div class="cmp" style="--k:${cs.length}">${cs.map((c)=>{const shared=c.backers.filter((k)=>cs.some((o)=>o!==c&&o.backers.includes(k)));return card(cl(c),`${figs([[c.score,'score',c===lead],[money(c.total),'raised'],[c.rounds.length,'rounds']])}<div class="split" style="margin-top:14px">${c.parts.map((p,k)=>`<div style="width:${p}%;background:var(${FCOL[k]})"></div>`).join('')}</div><div class="rows">${c.parts.map((p,k)=>`<span>${FACT[k]}</span><i style="width:${c.f[k]*100}%;background:var(${FCOL[k]})"></i><em>${p.toFixed(1)}</em>`).join('')}</div>
+ <h3 style="margin-top:16px">Path</h3><p class="m small" style="margin:0">${c.rounds.map((r)=>`${esc(r.stage.replace('Series ',''))} ${money(r.amount)}`).join(' → ')}</p><h3 style="margin-top:14px">Backers</h3><p style="margin:0;font-size:13.5px">${c.backers.map((k)=>shared.includes(k)?`<b>${fl(k)}</b>`:fl(k)).join(', ')||'none named'}</p>${shared.length?`<p class="small">Bold: shared with another company here.</p>`:''}`,`${esc(c.sector)} · ${esc(c.country)} · last ${esc(c.last.stage)} ${ago(c.last.date)}`)}).join('')}</div>`:'<p class="empty">Pick companies to compare.</p>'}`},
+ after(){$('cSel').onchange=(e)=>{const i=+e.target.dataset.i;ST.cmp[i]=e.target.value;ST.cmp=ST.cmp.filter(Boolean);render()}}};
+
+V.pulse={crumb:'/pulse',html(){const secs=SECTORS.filter((s)=>bySQ[s]).map((s)=>[s,QS.map((q)=>bySQ[s][q])]).sort((a,b)=>b[1][7]+b[1][6]-(a[1][7]+a[1][6]));const mx=Math.max(...secs.flatMap((x)=>x[1]));const rising=secs.filter(([s])=>momentum[s]!=null).sort((a,b)=>momentum[b[0]]-momentum[a[0]]);
+ const tot=QS.map((q)=>secs.reduce((s,[,v])=>s+v[QS.indexOf(q)],0));const ch=(tot[6]+tot[7]-tot[4]-tot[5])/(tot[4]+tot[5]||1);const rec=rounds.filter((r)=>r.date>=addD(TODAY,-90));const act={};for(const r of rec)for(const k of r.inv)act[k]=(act[k]||0)+1;const r0=rising[0];
+ const stageMix=STAGES.map((s)=>[s,QS.slice(-2).reduce((a,q)=>a+rounds.filter((r)=>quarter(r.date)===q&&r.stage===s).length,0)]);
+ return `<div class="hd"><div><h1>${r0?`<em>${esc(r0[0])}</em> money ${momentum[r0[0]]>=0?'up':'down'} ${Math.abs(Math.round(momentum[r0[0]]*100))}% half on half, the fastest established sector`:'Market pulse'}</h1><p class="lede">Money announced by sector each quarter, ${QS[0]} to ${QS[7]} (the last quarter is still open). Momentum compares the last two quarters with the two before; sectors with under $15M earlier show as new money.</p></div>
+ ${figs([[money(tot[7]),QS[7]+' so far',1],[money(tot[6]),QS[6]],[(ch>=0?'+':'')+Math.round(ch*100)+'%','half on half'],[rec.length,'rounds, 90 days']])}</div>
+ ${card('Capital by quarter',`<div class="fig" id="qChart" style="min-height:300px"><svg role="img" aria-label="Capital by quarter and sector"></svg></div><div class="chips" style="margin-top:8px">${secs.map(([s])=>`<span class="tag">${mk(sc(s))}${esc(s)}</span>`).join('')}</div>`)}
+ <div class="g73">${card('Every sector, quarter by quarter',`<div class="pulse"><span class="small">Sector</span><span class="small m">${QS[0]} → ${QS[7]}</span><span class="small n">Last 2 Q</span><span class="small n hx">Momentum</span>${secs.map(([s,v])=>`<span>${mk(sc(s))}${esc(s)}</span><div class="mini">${v.map((x,i)=>`<i style="height:${Math.max(2,x/mx*100)}%" title="${QS[i]}: ${money(x)}"></i>`).join('')}</div><span class="n m">${money(v[6]+v[7])}</span><span class="n m hx ${momentum[s]==null?'':momentum[s]>=0?'up':'dn'}">${momentum[s]==null?'new':(momentum[s]>=0?'▲ ':'▼ ')+Math.abs(Math.round(momentum[s]*100))+'%'}</span>`).join('')}</div>`,'One scale for every bar; the cobalt bar is the latest quarter.')}
+ <div class="stk">${card('Most active funds, 90 days',bars(Object.entries(act).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,n])=>[fl(k),n]),(v)=>v+' rounds'))}${card('Stage mix, last two quarters',bars(stageMix.filter((x)=>x[1]),(v)=>v+' rounds'))}</div></div>`},
+ after(){fig('qChart',(s,w,h)=>{const secs=SECTORS.filter((x)=>bySQ[x]);const m={l:6,r:6,t:26,b:24};const bw=(w-m.l-m.r)/QS.length;const tot=QS.map((q)=>secs.reduce((a,x)=>a+bySQ[x][q],0));const mx=Math.max(...tot);const Y=(v)=>(h-m.t-m.b)*v/mx;
+  s.innerHTML=QS.map((q,i)=>{let y=h-m.b;const x=m.l+i*bw+bw*.14,bwid=bw*.72;return secs.map((sx)=>{const hh=Y(bySQ[sx][q]);y-=hh;return hh>0?`<rect x="${x}" y="${y}" width="${bwid}" height="${Math.max(hh-1.5,0.5)}" fill="${sc(sx)}" fill-opacity="${i===QS.length-1?1:.82}"><title>${esc(sx)} ${q}: ${money(bySQ[sx][q])}</title></rect>`:''}).join('')+`<text class="${i===QS.length-1?'a':'k'}" x="${x+bwid/2}" y="${y-7}" text-anchor="middle">${money(tot[i])}</text><text x="${x+bwid/2}" y="${h-5}" text-anchor="middle">${w<560?q.slice(2):q}</text>`}).join('')+`<line x1="0" x2="${w}" y1="${h-m.b}" y2="${h-m.b}" stroke="var(--ink)"/>`})}};
+
+const km=(list)=>{const o=list.map((r)=>r.next?{t:months(r.date,r.next.date),e:1}:{t:months(r.date,TODAY),e:0}).sort((a,b)=>a.t-b.t);let s=1,n=o.length;const pts=[[0,1]];for(const x of o){if(x.e){s*=1-1/n;pts.push([x.t,s])}n--}pts.push([Math.max(...o.map((x)=>x.t),1),s]);return {pts,n:list.length,ev:o.filter((x)=>x.e).length,med:(pts.find((q)=>q[1]<=.5)||[null])[0]}};
+V.research={crumb:'/research',html(){const multi=rounds.filter((r)=>r.inv.length>1&&r.stage!=='Debt'&&r.date<addM(TODAY,-3));const cm=median(multi.map((r)=>r.cohesion));const hi=multi.filter((r)=>r.cohesion>cm),lo=multi.filter((r)=>r.cohesion<=cm);this.H=km(hi);this.L=km(lo);
+ const fr=rounds.filter((r)=>r.inv.length&&r.stage!=='Debt');const fm=median(fr.map((r)=>r.framing));const rel=(r)=>r.amount/stageMed[r.stage];const gap=median(fr.filter((r)=>r.framing>fm).map(rel))/median(fr.filter((r)=>r.framing<=fm).map(rel));
+ return `<div class="hd"><div><h1>Do close-knit syndicates slow the next round, and does prestige framing buy a bigger one?</h1><p class="lede">Both tests run on the same rounds and network as the rest of the tracker. The charts are computed from the sample rows; the real test fits a Cox model once historical rounds are loaded.</p></div>${figs([[multi.length,'rounds with 2+ funds'],[this.H.ev+this.L.ev,'next rounds seen'],[gap.toFixed(2)+'×','size, high vs low framing',1]])}</div>
+ <div class="hatchbox"><b>SAMPLE</b> These results come from fictional rows and show how the page will read, not what the market does.</div>
+ <div class="g2">${card('Time to next round by syndicate cohesion',`<div class="fig" id="kmF"><svg role="img" aria-label="Kaplan-Meier curves"></svg></div><p class="small">High cohesion: <span class="m">${this.H.n}</span> rounds, median wait <span class="m">${this.H.med==null?'not reached':this.H.med.toFixed(1)+' mo'}</span>. Low: <span class="m">${this.L.n}</span>, median <span class="m">${this.L.med==null?'not reached':this.L.med.toFixed(1)+' mo'}</span>. Split at the median cohesion, <span class="m">${cm.toFixed(2)}</span>.</p>`,'Kaplan-Meier: share still waiting. Companies that have not raised again are kept as still waiting.')}
+ ${card('Round size against status framing',`<div class="fig" id="frF"><svg role="img" aria-label="Round size relative to stage median against framing score"></svg></div><p class="small">Weights: headline investor ${FW.headline}, notable angels ${FW.angels}, pedigree ${FW.pedigree}, hype ${FW.hype}. The real comparison holds stage, sector and month fixed.</p>`,'Each square is a round: size relative to its stage median, against framing score.')}</div>
+ ${card('Score lab',`<div class="g2"><div>${FACT.map((f,i)=>`<label style="display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:4px 10px;align-items:center;margin-bottom:8px"><span>${mk(`var(${FCOL[i]})`)}${f}</span><span class="m n" id="wv${i}">${W[i]}</span><input type="range" min="0" max="50" value="${W[i]}" data-w="${i}" style="grid-column:1/-1" aria-label="${f} weight"></label>`).join('')}<button type="button" id="wReset">Reset to placeholder weights</button></div><div id="labOut"></div></div>`,'Move the weights and watch the ranking change. The backtest will replace these with weights learned from history.')}
+ <div class="g2">${card('How cohesion is measured',`<p class="formula">C<sub>r</sub> = Σ<sub>(i,j)∈r</sub> Σ<sub>d∈D<sub>ij</sub></sub> 1 / (N<sub>d</sub> − 1)</p><p class="small">For each pair of funds in round r, add every earlier round d they both joined in the past five years, weighted by one over the other investors in d. The simpler check, the share of pairs that had invested together before, averages <span class="m">${Math.round(median(multi.map((r)=>r.tiedShare))*100)}%</span> here. After Wang, Pahnke and McDonald (2022).</p>`)}
+ ${card('Data and caveats',`<ul class="small" style="padding-left:18px;margin:0 0 12px"><li>Articles often name only the lead, which understates cohesion; investors named is a control.</li><li>Both results are correlations, not causes.</li><li>Founder pedigree is recorded only when mentioned.</li></ul><div class="tools"><button type="button" id="dlR">Copy rounds CSV</button><button type="button" id="dlC">Copy codebook</button></div>`)}</div>`},
+ after(){const H=this.H,L=this.L;
+ fig('kmF',(s,w,h)=>{const m={l:44,r:16,t:14,b:30};const tm=Math.max(H.pts.at(-1)[0],L.pts.at(-1)[0],12);const X=(t)=>m.l+t/tm*(w-m.l-m.r),Y=(v)=>m.t+(1-v)*(h-m.t-m.b);const path=(pts)=>pts.reduce((d,[t,v],i)=>d+(i?`H${X(t)}V${Y(v)}`:`M${X(t)},${Y(v)}`),'');
+  
+  s.innerHTML=[0,6,12,18,24,30,36].filter((t)=>t<=tm).map((t)=>`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${h-m.b}" stroke="var(--line)"/><text x="${X(t)}" y="${h-10}" text-anchor="middle">${t}${t?' mo':''}</text>`).join('')+[0,.5,1].map((v)=>`<text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`).join('')+`<line x1="${m.l}" x2="${w-m.r}" y1="${h-m.b}" y2="${h-m.b}" stroke="var(--ink)"/><path d="${path(L.pts)}" fill="none" stroke="var(--ink2)" stroke-width="2"/><path d="${path(H.pts)}" fill="none" stroke="var(--acc)" stroke-width="2.5"/><g transform="translate(${w-m.r-130},${m.t+6})"><line x2="18" y1="0" y2="0" stroke="var(--acc)" stroke-width="2.5"/><text class="a" x="24" y="4">High cohesion</text><line x2="18" y1="18" y2="18" stroke="var(--ink2)" stroke-width="2"/><text class="k" x="24" y="22">Low cohesion</text></g>`});
+ fig('frF',(s,w,h)=>{const fr=rounds.filter((r)=>r.inv.length&&r.stage!=='Debt');const fm=median(fr.map((r)=>r.framing));const m={l:40,r:12,t:12,b:30};const rel=(r)=>Math.log2(r.amount/stageMed[r.stage]);const lo=Math.min(-2,...fr.map(rel)),hi=Math.max(2,...fr.map(rel));const X=(f)=>m.l+f/100*(w-m.l-m.r),Y=(v)=>m.t+(hi-v)/(hi-lo)*(h-m.t-m.b);
+  s.innerHTML=`<line x1="${m.l}" x2="${w-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)"/>`+[[1,'2×'],[0,'1×'],[-1,'½×']].map(([v,t])=>`<text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${t}</text>`).join('')+[0,50,100].map((f)=>`<text x="${X(f)}" y="${h-10}" text-anchor="middle">${f}</text>`).join('')+fr.map((r)=>`<rect x="${X(r.framing)-3.5+((r.id%5)-2)*2}" y="${Y(rel(r))-3.5}" width="7" height="7" fill="${r.framing>fm?'var(--acc)':'var(--ink3)'}" fill-opacity=".8"><title>${esc(r.company)} ${esc(r.stage)}: ${money(r.amount)}, framing ${r.framing}</title></rect>`).join('')});
+ const lab=()=>{scoreAll();const now=Object.values(companies).sort((a,b)=>b.score-a.score).slice(0,10);$('labOut').innerHTML=`<div class="scroll"><table><thead><tr><th>#</th><th>Company</th><th class="n">Score</th><th class="n">Move</th></tr></thead><tbody>${now.map((c,i)=>{const d=defaultRank.indexOf(c.slug)-i;return `<tr><td class="n">${i+1}</td><td class="co">${cl(c)}</td><td class="n">${c.score}</td><td class="n ${d>0?'up':d<0?'dn':''}">${d>0?'▲'+d:d<0?'▼'+(-d):'·'}</td></tr>`}).join('')}</tbody></table></div>`};
+ document.querySelectorAll('[data-w]').forEach((el)=>{if(el.type!=='range')return;el.oninput=()=>{W[+el.dataset.w]=+el.value;$('wv'+el.dataset.w).textContent=el.value;lab()}});
+ $('wReset').onclick=()=>{W=[30,25,20,25];document.querySelectorAll('input[data-w]').forEach((el)=>{el.value=W[+el.dataset.w];$('wv'+el.dataset.w).textContent=el.value});lab()};lab();
+ $('dlR').onclick=()=>copy(['company,date,stage,amount_usd_m,lead,investors,cohesion,framing,confidence,sources',...rounds.map((r)=>[r.company,r.date,r.stage,r.amount,r.lead?FI[r.lead].name:'','"'+r.inv.map((k)=>FI[k].name).join('; ')+'"',r.cohesion??'',r.framing,r.conf,'"'+r.srcs.join('; ')+'"'].join(','))].join('\n'),'Rounds CSV copied');
+ $('dlC').onclick=()=>copy('cohesion: sum over investor pairs of earlier shared rounds within 5 years, each weighted 1/(N-1)\nframing: 0-100 = 100*(0.35*headline + 0.25*min(angels,2)/2 + 0.2*pedigree + 0.2*min(hype,3)/3)\nscore: weighted sum of investor strength, size for stage, sector momentum, raise speed (each 0-1)\nconfidence: extraction self-report, hand-checked on ~50 articles','Codebook copied')}};
+
+V.pipeline={crumb:'/pipeline',html(){const bySrc=SRC.map((s)=>[s,rounds.filter((r)=>r.srcs.includes(s))]);const mentions=rounds.reduce((a,r)=>a+r.srcs.length,0);const review=rounds.filter((r)=>r.conf<.8&&!r.hidden).sort((a,b)=>a.conf-b.conf);const formD=rounds.filter((r)=>r.hidden);
+ const buckets=[.65,.7,.75,.8,.85,.9,.95].map((b)=>[b,rounds.filter((r)=>r.conf>=b&&r.conf<b+.05).length]);
+ return `<div class="hd"><div><h1>Last run merged <em>${mentions}</em> mentions into ${rounds.length} rounds; ${review.length} need a human check</h1><p class="lede">Four sources pass through AI extraction and name matching into one table, daily at 06:00. Extraction returns null instead of guessing and keeps the sentence each field came from.</p></div>${figs([[rounds.length,'unique rounds'],[mentions,'source mentions'],[(mentions/rounds.length).toFixed(2),'mentions per round'],[review.length,'to review',1]])}</div>
+ <div class="g2">${card('Sources',`<div class="rows">${bySrc.map(([s,l],i)=>`<span>${mk(`var(${['--c1','--c2','--c3','--c7'][i]})`)}${esc(s)}</span><i style="width:${l.length/rounds.length*100}%;background:var(${['--c1','--c2','--c3','--c7'][i]})"></i><em>${l.length} rounds</em>`).join('')}</div><p class="small" style="margin:12px 0 0">Press over-represents large rounds; Form D adds timing and history but never names investors.</p>`,'Share of rounds each source contributed.')}
+ ${card('Extraction confidence',bars(buckets.map(([b,n])=>[`<span class="m">${b.toFixed(2)}–${(b+.05).toFixed(2)}</span>`,n,b<.8]),(v)=>v+' rounds'),'Rounds under 0.80 go to the review queue.')}</div>
+ <div class="g2">${card('Review queue',`<div class="scroll"><table class="stack"><thead><tr><th>Company</th><th>Round</th><th class="n">Confidence</th><th>Check</th></tr></thead><tbody>${review.slice(0,12).map((r)=>`<tr><td class="co" data-l="Company">${cl(companies[r.cs])}</td><td class="m" data-l="Round">${esc(r.stage)} ${money(r.amount)}</td><td class="n" data-l="Confidence">${r.conf.toFixed(2)}</td><td data-l="Check"><span class="tag w">${r.inv.length>2?'lead vs participants':'round size'}</span></td></tr>`).join('')}</tbody></table></div>`,null,'flush')}
+ ${card('Form D only, investors not named',`<div class="hatchbox" style="margin-bottom:12px"><b>FORM D</b> Filed with the SEC, often before any press. Investors stay blank until a news source names them.</div><div class="rows">${formD.map((r)=>`<span>${cl(companies[r.cs])}</span><span class="small m">${esc(r.stage)}</span><em>${money(r.amount)} · ${fmtDay(r.date)}</em>`).join('')||'<span class="small">None</span>'}</div>`)}</div>`}};
+
+V.digest={crumb:'/digest',html(){const week=rounds.filter((r)=>r.date>addD(TODAY,-8)).sort((a,b)=>b.amount-a.amount);const wsum=week.reduce((s,r)=>s+r.amount,0);const act={};for(const r of week)for(const k of r.inv)act[k]=(act[k]||0)+1;const topF=Object.entries(act).sort((a,b)=>b[1]-a[1])[0];
+ const rising=Object.entries(momentum).filter((x)=>x[1]!=null).sort((a,b)=>b[1]-a[1])[0];const newP=[];for(const r of week)for(let i=0;i<r.inv.length;i++)for(let j=i+1;j<r.inv.length;j++){const e=G.edges.get(ek(r.inv[i],r.inv[j]));if(e&&e.rounds[0]===r)newP.push([r.inv[i],r.inv[j],r])}
+ const watchC=Object.values(companies).filter((c)=>!week.includes(c.last)).sort((a,b)=>b.score-a.score).slice(0,3);
+ return `<article class="digest"><p class="small m">weekly digest · week ending ${fmtDay(TODAY)} · sample edition</p><h1>${money(wsum)} across ${week.length} rounds; ${topF?esc(FI[topF[0]].name)+' was the busiest fund':'a quiet week'}</h1><div class="rule"><i></i><s></s></div>
+ <p>The largest raise was ${cl(companies[week[0].cs])}’s ${money(week[0].amount)} ${esc(week[0].stage)}${week[0].lead?', led by '+fl(week[0].lead):''}.${topF?` ${esc(FI[topF[0]].name)} joined ${topF[1]} of the ${week.length} rounds.`:''}</p>
+ <h2>The rounds</h2><ul>${week.map((r)=>`<li>${cl(companies[r.cs])} (${esc(r.sector)}, ${esc(r.country)}): <span class="m">${money(r.amount)}</span> ${esc(r.stage)}${r.lead?', led by '+fl(r.lead):', investors not yet named'}${r.inv.length>1?' with '+r.inv.slice(1).map(fl).join(', '):''}.</li>`).join('')}</ul>
+ <h2>New pairings</h2><p>${newP.length?newP.slice(0,5).map(([a,b,r])=>`${fl(a)} and ${fl(b)} invested together for the first time, in ${cl(companies[r.cs])}`).join('. ')+'.':'No first-time pairings this week.'}</p>
+ <h2>Sector to watch</h2><p>${rising?`${esc(rising[0])} money is up ${Math.round(rising[1]*100)}% over the last two quarters versus the two before.`:'No sector has enough history yet.'}</p>
+ <h2>Likely to raise next</h2><p>Highest scores among companies that did not raise this week: ${watchC.map((c)=>`${cl(c)} (${c.score})`).join(', ')}.</p>
+ <p class="small">Written by the model from the database. Scores use placeholder weights.</p><div class="tools"><button type="button" id="dCopy">Copy as text</button></div></article>`},
+ after(){$('dCopy').onclick=()=>copy(document.querySelector('.digest').innerText,'Digest copied')}};
+
+const QUESTIONS=['Which funds co-invest most often with Monsoon Ventures?','Largest AI infrastructure rounds in 2026','Which sectors grew fastest over the last two quarters?','Who are the biggest connectors in the network?','Which fintech companies are most likely to raise next?','Rounds over $50M in the US'];
+const answer=(text)=>{const t=text.toLowerCase();const fund=FIDS.find((k)=>t.includes(FI[k].name.toLowerCase()))||FIDS.find((k)=>t.includes(FI[k].name.split(' ')[0].toLowerCase())&&FI[k].name.split(' ')[0].length>4);
+ const sector=SECTORS.find((s)=>t.includes(s.toLowerCase())||(s==='AI infrastructure'&&/\bai\b/.test(t)));const stage=STAGES.find((s)=>t.includes(s.toLowerCase()));const year=(t.match(/\b(202[3-6])\b/)||[])[1];const country=['India','US','UK','Germany'].find((c)=>new RegExp('\\b'+c.toLowerCase()+'\\b').test(t));
+ const ov=t.match(/(?:over|above|more than|>)\s*\$?(\d+(?:\.\d+)?)\s*(m|b|million|billion)?/);const min=ov?parseFloat(ov[1])*(/^b/.test(ov[2]||'')?1000:1):0;
+ const where=[sector&&`c.sector = '${sector}'`,stage&&`r.stage = '${stage}'`,year&&`r.announced_on BETWEEN '${year}-01-01' AND '${year}-12-31'`,country&&`c.country = '${country}'`,min&&`r.amount_usd_m > ${min}`].filter(Boolean);const WH=where.length?'\nWHERE '+where.join('\n  AND '):'';
+ const filt=(r)=>(!sector||r.sector===sector)&&(!stage||r.stage===stage)&&(!year||r.date.startsWith(year))&&(!country||r.country===country)&&r.amount>min;
+ if(/co-?invest|partner|together|alongside/.test(t)&&fund){const co=[...G.adj[fund]].sort((a,b)=>b[1]-a[1]);return {sql:`SELECT i2.name, COUNT(*) AS shared_rounds\nFROM round_investors a\nJOIN round_investors b ON a.round_id = b.round_id AND a.investor_id <> b.investor_id\nJOIN investors i2 ON i2.id = b.investor_id\nWHERE a.investor_id = (SELECT id FROM investors WHERE name = '${FI[fund].name}')\nGROUP BY i2.name ORDER BY shared_rounds DESC;`,head:['Fund','Shared rounds'],rows:co.map(([k,n])=>[fl(k),n]),say:`${FI[fund].name} has invested alongside ${co.length} funds, most often ${co[0]?FI[co[0][0]].name:'none'}.`}}
+ if(/connector|bridge|central|betweenness/.test(t)){const c=[...FIDS].sort((a,b)=>G.between[b]-G.between[a]).slice(0,8);return {sql:`-- computed with NetworkX on the co-investment graph\nSELECT name, betweenness, cluster FROM investor_metrics\nORDER BY betweenness DESC LIMIT 8;`,head:['Fund','Betweenness','Cluster'],rows:c.map((k)=>[fl(k),(G.between[k]*100).toFixed(1),G.comm[k]+1]),say:`${FI[c[0]].name} sits on the most paths between other funds.`}}
+ if(/sector|grow|rising|momentum/.test(t)&&!/largest|biggest|likely/.test(t)){const s=Object.entries(momentum).sort((a,b)=>(b[1]??-9)-(a[1]??-9));return {sql:`WITH q AS (\n  SELECT c.sector, date_trunc('quarter', r.announced_on) AS qtr, SUM(r.amount_usd_m) AS usd_m\n  FROM rounds r JOIN companies c ON c.id = r.company_id GROUP BY 1, 2)\nSELECT sector, recent_half / prior_half - 1 AS change\nFROM sector_halves(q) ORDER BY change DESC;`,head:['Sector','Half on half'],rows:s.map(([x,v])=>[mk(sc(x))+esc(x),v==null?'new money':`<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${Math.round(v*100)}%</span>`]),say:`${s[0][0]} grew fastest.`}}
+ if(/likely|next round|score/.test(t)){const c=Object.values(companies).filter((x)=>(!sector||x.sector===sector)&&(!country||x.country===country)).sort((a,b)=>b.score-a.score).slice(0,8);return {sql:`SELECT c.name, s.score, s.investor_strength, s.round_size, s.sector_momentum, s.raise_speed\nFROM company_scores s JOIN companies c ON c.id = s.company_id${sector||country?'\nWHERE '+[sector&&`c.sector = '${sector}'`,country&&`c.country = '${country}'`].filter(Boolean).join(' AND '):''}\nORDER BY s.score DESC LIMIT 8;`,head:['Company','Score','Last round'],rows:c.map((x)=>[cl(x),x.score,esc(x.last.stage)+', '+money(x.last.amount)]),say:c.length?`${c[0].name} has the highest score${sector?' in '+sector:''}.`:'No companies match.'}}
+ if(/round|raise|largest|biggest|funding|deal|over/.test(t)||sector||stage||fund||min){const rs=rounds.filter((r)=>filt(r)&&(!fund||r.inv.includes(fund))).sort((a,b)=>b.amount-a.amount).slice(0,10);return {sql:`SELECT c.name, r.stage, r.amount_usd_m, r.announced_on\nFROM rounds r JOIN companies c ON c.id = r.company_id${fund?`\nJOIN round_investors ri ON ri.round_id = r.id\n  AND ri.investor_id = (SELECT id FROM investors WHERE name = '${FI[fund].name}')`:''}${WH}\nORDER BY r.amount_usd_m DESC LIMIT 10;`,head:['Company','Stage','Amount','Date'],rows:rs.map((r)=>[cl(companies[r.cs]),esc(r.stage),money(r.amount),fmtDay(r.date)]),say:rs.length?`${rs.length} round${rs.length>1?'s match':' matches'}; the largest is ${rs[0].company} at ${money(rs[0].amount)}.`:'No rounds match those conditions.'}}
+ return null};
+V.ask={crumb:'/tools/ask',html(){return `<div class="hd"><div><h1>Ask the data in plain English</h1><p class="lede">The model turns a question into SQL, runs it and shows both. This prototype understands co-investors, largest rounds, sectors, connectors and scores, with any fund, sector, stage, country, year or amount.</p></div></div>
+ <section class="card"><div class="ch"><form id="askF" class="tools" style="flex:1"><input class="grow" id="askQ" value="${esc(ST.ask)}" aria-label="Question"><button class="p" type="submit">Ask</button></form></div><div class="cb"><div class="chips">${QUESTIONS.map((q,i)=>`<button type="button" data-q="${i}">${esc(q)}</button>`).join('')}</div><div id="askOut" style="margin-top:14px"></div></div></section>`},
+ after(){const run=(q)=>{ST.ask=q;$('askQ').value=q;const a=answer(q);$('askOut').innerHTML=a?`<p style="margin:0"><b>${esc(a.say)}</b></p><div class="sql">${esc(a.sql)}</div><div class="scroll"><table class="stack"><thead><tr>${a.head.map((h,i)=>`<th class="${i?'n':''}">${h}</th>`).join('')}</tr></thead><tbody>${a.rows.map((r)=>`<tr>${r.map((c,i)=>`<td class="${i?'n':''}" data-l="${a.head[i]}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="empty">This prototype could not map that to a query. Name a fund, sector, stage, country, year or amount, or pick a sample question. In the real tool the model writes the SQL.</p>'};
+ $('askF').onsubmit=(e)=>{e.preventDefault();run($('askQ').value)};document.querySelectorAll('[data-q]').forEach((b)=>b.onclick=()=>run(QUESTIONS[+b.dataset.q]));run(ST.ask)}};
+
+// =====================================================================  nav, palette, router
+const NAV=[['Market',[['feed','Deal feed'],['pulse','Market pulse'],['network','Network map']]],['Directory',[['companies','Companies'],['investors','Investors'],['watchlist','Watchlist']]],['Tools',[['pitch','Who to pitch'],['compare','Compare'],['ask','Ask the data']]],['Research',[['research','Research'],['pipeline','Pipeline'],['digest','Weekly digest']]]];
+let curView='feed';
+function renderNav(){const cnt={companies:Object.keys(companies).length,investors:FIDS.length,watchlist:watch.companies.length+watch.funds.length,feed:rounds.length};const on=(k)=>k===curView||(k==='companies'&&curView==='company')||(k==='investors'&&curView==='investor');
+ $('side').innerHTML=NAV.map(([g,items])=>`<div class="grp"><h6>${g}</h6>${items.map(([k,l])=>`<a href="#${k}" class="${on(k)?'on':''}"${on(k)?' aria-current="page"':''}>${l}${cnt[k]!=null?`<b>${cnt[k]}</b>`:''}</a>`).join('')}</div>`).join('');
+ $('mnav').innerHTML=NAV.flatMap(([,i])=>i).map(([k,l])=>`<a href="#${k}" class="${on(k)?'on':''}">${l}</a>`).join('');const m=$('mnav').querySelector('.on');if(m)m.scrollIntoView({block:'nearest',inline:'center'})}
+function render(){for(const ro of obs.splice(0))ro.disconnect();hideTip();const h=location.hash.slice(1)||'feed';let view=h,arg=null;
+ if(h.startsWith('company-')){view='company';arg=h.slice(8)}else if(h.startsWith('investor-')){view='investor';arg=h.slice(9)}if(!V[view])view='feed';curView=view;
+ $('app').innerHTML=`<div class="view">${V[view].html(arg)}</div>`;$('crumb').textContent=V[view].crumb+(arg||'');renderNav();if(V[view].after)V[view].after(arg);document.title=(V[view].title||'Venture Network Tracker')}
+let lastHash=location.hash;window.addEventListener('hashchange',()=>{render();if(location.hash!==lastHash)window.scrollTo(0,0);lastHash=location.hash});
+// command palette
+const items=[...NAV.flatMap(([,i])=>i).map(([k,l])=>({t:l,k:'view',h:'#'+k})),...Object.values(companies).map((c)=>({t:c.name,k:c.sector,h:'#company-'+c.slug})),...FIDS.map((k)=>({t:FI[k].name,k:FI[k].kind+' fund',h:'#investor-'+FI[k].slug})),...SECTORS.map((s)=>({t:s,k:'sector feed',h:'#feed',sector:s}))];
+let palSel=0,palRes=[];const pal=$('pal');
+const palDraw=()=>{const q=$('palq').value.trim().toLowerCase();palRes=(q?items.filter((i)=>i.t.toLowerCase().includes(q)).sort((a,b)=>a.t.toLowerCase().indexOf(q)-b.t.toLowerCase().indexOf(q)):items.slice(0,12)).slice(0,12);palSel=Math.min(palSel,Math.max(0,palRes.length-1));
+ $('pall').innerHTML=palRes.map((i,n)=>`<li role="option" data-n="${n}" class="${n===palSel?'on':''}" aria-selected="${n===palSel}">${esc(i.t)}<span>${esc(i.k)}</span></li>`).join('')||'<li>No matches</li>'};
+const palGo=(i)=>{if(!i)return;pal.close();if(i.sector){ST.feed.sector=i.sector;ST.feed.page=0}if(location.hash===i.h)render();else location.hash=i.h};
+const openPal=()=>{$('palq').value='';palSel=0;palDraw();pal.showModal();$('palq').focus()};
+$('kbtn').onclick=openPal;document.addEventListener('keydown',(e)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();pal.open?pal.close():openPal()}else if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!pal.open){e.preventDefault();openPal()}});
+$('palq').oninput=()=>{palSel=0;palDraw()};$('palq').onkeydown=(e)=>{if(e.key==='ArrowDown'){palSel=Math.min(palSel+1,palRes.length-1);palDraw();e.preventDefault()}else if(e.key==='ArrowUp'){palSel=Math.max(palSel-1,0);palDraw();e.preventDefault()}else if(e.key==='Enter'){palGo(palRes[palSel]);e.preventDefault()}};
+$('pall').onclick=(e)=>{const li=e.target.closest('li[data-n]');if(li)palGo(palRes[+li.dataset.n])};pal.onclick=(e)=>{if(e.target===pal)pal.close()};
+render();
+}
+</script>
+</body>
+</html>
