@@ -78,6 +78,9 @@ h3{font-size:14px;font-weight:600;margin:0 0 8px}
 .stk{display:grid;gap:18px;align-content:start}
 .fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fig.xl{min-height:min(64vh,600px)}
+.netcard{position:relative;display:block;min-height:220px;border:1px solid var(--line);background:var(--raise);color:var(--ink3)}.netcard:hover{border-color:var(--line2);text-decoration:none}
+.netcard canvas{position:absolute;inset:0;width:100%;height:100%}.netcard span{position:absolute;left:10px;bottom:8px;right:10px;font-size:12px;line-height:16px;color:var(--ink3)}
+@media(min-width:900px){.hd.hd-net{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:stretch}.hd.hd-net>.figs{grid-column:1/-1}}
 .readout{margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line);font:500 13px/20px var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums;min-height:27px}.readout b{color:var(--ink);font-weight:600}
 :root[data-theme=night] .hl{filter:drop-shadow(0 0 8px rgb(255 176 32 / .35))}
 @media(prefers-reduced-motion:reduce){:root[data-theme=night] .hl{filter:none}}
@@ -378,6 +381,36 @@ const card=(title,body,sub,opt='')=>`<section class="card ${opt}"><div class="ch
 const obs=[];const fig=(id,draw)=>{const el=$(id);if(!el)return;const s=el.querySelector('svg');const go=()=>{if(s.clientWidth&&s.clientHeight)draw(s,s.clientWidth,s.clientHeight)};const ro=new ResizeObserver(go);ro.observe(el);obs.push(ro);go();return go};
 const readout=(el,html,latest)=>{if(typeof el==='string')el=$(el);if(!el)return;let r=el.previousElementSibling;if(!r||!r.classList.contains('readout')){r=document.createElement('p');r.className='readout';r.setAttribute('aria-live','polite');el.before(r)}r.innerHTML=(latest?'<b>Latest</b> · ':'')+html};
 const hlGrad=(id)=>`<defs><linearGradient id="hlg-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--hl1)"/><stop offset="1" style="stop-color:var(--acc)"/></linearGradient></defs>`;
+// Live network card: the most-connected investors and their shared rounds, laid out once, drawn with a slow drift.
+let NETL=null;
+const netLayout=()=>{if(NETL)return NETL;const w=new Map();for(const e of G.edges.values()){w.set(e.a,(w.get(e.a)||0)+e.n);w.set(e.b,(w.get(e.b)||0)+e.n)}
+ const top=[...w.entries()].sort((a,b)=>b[1]-a[1]).slice(0,140).map(([k])=>k);const ix=new Map(top.map((k,i)=>[k,i]));const N=top.length;
+ const E=[...G.edges.values()].filter((e)=>ix.has(e.a)&&ix.has(e.b)).map((e)=>[ix.get(e.a),ix.get(e.b),e.n]);
+ const P=top.map((k,i)=>{const a=i*2.399,r=Math.sqrt(i/N);return {k,w:w.get(k),x:Math.cos(a)*r,y:Math.sin(a)*r,vx:0,vy:0,ph:i*1.7}});
+ for(let it=0;it<260;it++){const f0=.0009*(1-it/280);for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const a=P[i],b=P[j],dx=a.x-b.x,dy=a.y-b.y,f=f0/(dx*dx+dy*dy+1e-4)*.05;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f}
+  for(const [i,j,n] of E){const a=P[i],b=P[j],dx=b.x-a.x,dy=b.y-a.y,f=.012*Math.min(n,4);a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f}
+  for(const p of P){p.vx-=p.x*.012;p.vy-=p.y*.012;p.x+=p.vx;p.y+=p.vy;p.vx*=.55;p.vy*=.55}}
+ const xs=P.map((p)=>p.x),ys=P.map((p)=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ for(const p of P){p.u=(p.x-x0)/((x1-x0)||1);p.v=(p.y-y0)/((y1-y0)||1)}return NETL={P,E,maxW:N?P[0].w:1}};
+const netCard=(id)=>{const L=netLayout();return `<a class="netcard" id="${id}" href="#network" aria-label="Open the network map: ${L.P.length} most-connected investors and their shared rounds"><canvas aria-hidden="true"></canvas><span>${L.P.length} most-connected investors · ${L.E.reduce((a,e)=>a+e[2],0)} shared rounds</span></a>`};
+const startNetCard=(id)=>{const el=$(id);if(!el)return;const c=el.querySelector('canvas'),x=c.getContext('2d'),{P,E,maxW}=netLayout();
+ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;let W=0,H=0,raf=0,vis=true;const st=window.__netcard={frames:0,labels:[]};
+ const size=()=>{const d=devicePixelRatio||1;W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)};
+ const pos=(p,t)=>[12+p.u*(W-24)+(RM?0:Math.sin(t*.0002+p.ph)*2),12+p.v*(H-40)+(RM?0:Math.cos(t*.00018+p.ph)*2)];
+ const frame=(t)=>{raf=0;const night=document.documentElement.dataset.theme==='night';const cs=getComputedStyle(el);const ink=cs.getPropertyValue('color');
+  x.clearRect(0,0,W,H);x.globalCompositeOperation=night?'lighter':'source-over';x.lineWidth=.7;
+  for(const [i,j,n] of E){const [ax,ay]=pos(P[i],t),[bx,by]=pos(P[j],t);x.strokeStyle=night?`rgba(111,147,255,${.05+.03*Math.min(n,4)})`:`rgba(18,20,24,${.05+.03*Math.min(n,4)})`;x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke()}
+  P.forEach((p,i)=>{const [X,Y]=pos(p,t);const s=1.2+3.6*Math.sqrt(p.w/maxW),hot=i<3;
+   if(night){const g=x.createRadialGradient(X,Y,0,X,Y,s*3.5);g.addColorStop(0,hot?'rgba(255,190,80,.7)':'rgba(170,195,255,.45)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(X,Y,s*3.5,0,6.29);x.fill()}
+   x.fillStyle=hot?(night?'#ffd27a':'#0038ff'):(night?'#dfe7ff':'#3b4049');x.fillRect(X-s/2,Y-s/2,s,s)});
+  x.globalCompositeOperation='source-over';x.font='600 11px Geist, sans-serif';x.fillStyle=night?'#eef1f5':'#121418';
+  const placed=[];st.labels=[];for(let i=0;i<Math.min(3,P.length);i++){const [X,Y]=pos(P[i],t),name=FI[P[i].k].name,w=x.measureText(name).width;
+   for(const [dx,dy] of [[8,-6],[8,12],[-w-8,-6],[-w-8,12],[8,26],[-w-8,26]]){const bx=Math.max(4,Math.min(W-w-4,X+dx)),by=Math.max(12,Math.min(H-28,Y+dy));
+    if(placed.every(([px,py,pw])=>bx+w<px-4||bx>px+pw+4||Math.abs(by-py)>13)){placed.push([bx,by,w]);x.lineJoin='round';x.lineWidth=4;x.strokeStyle=night?'#11151a':'#ffffff';x.strokeText(name,bx,by);x.fillText(name,bx,by);st.labels.push(name);break}}}
+  st.frames++;if(!RM&&vis)raf=requestAnimationFrame(frame)};
+ size();const ro=new ResizeObserver(()=>{if(c.clientWidth===W&&c.clientHeight===H)return;size();if(!raf)frame(performance.now())});ro.observe(el);
+ const io=new IntersectionObserver(([en])=>{vis=en.isIntersecting;if(vis&&!RM&&!raf)raf=requestAnimationFrame(frame)});io.observe(el);
+ obs.push(ro,io,{disconnect:()=>{cancelAnimationFrame(raf);raf=0;vis=false}});frame(performance.now())};
 const tip=$('tip');const showTip=(h,x,y)=>{tip.innerHTML=h;tip.style.display='block';tip.style.left=Math.min(x+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.min(y+14,innerHeight-tip.offsetHeight-8)+'px'};const hideTip=()=>{tip.style.display='none'};
 let toastT=0;const toast=(m)=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',2600)};
 const copy=async(text,msg)=>{try{await navigator.clipboard.writeText(text);toast(msg)}catch(e){toast('Copy is not available here')}};
@@ -396,7 +429,7 @@ const V={};const ST={feed:{q:'',sector:'',stage:'',sort:'date',dir:-1,page:0,win
 V.feed={crumb:'/feed',html(){const week=rounds.filter((r)=>r.date>addD(TODAY,-8));const wsum=week.reduce((s,r)=>s+r.amount,0);const big=[...week].sort((a,b)=>b.amount-a.amount)[0];
  const firstPairs=week.reduce((s,r)=>{let n=0;for(let i=0;i<r.inv.length;i++)for(let j=i+1;j<r.inv.length;j++){const e=G.edges.get(ek(r.inv[i],r.inv[j]));if(e&&e.rounds[0]===r)n++}return s+n},0);
  const prevW=rounds.filter((r)=>r.date>addD(TODAY,-15)&&r.date<=addD(TODAY,-8));const psum=prevW.reduce((s,r)=>s+r.amount,0);
- return `<div class="hd"><div><h1>${money(wsum)} raised in ${week.length} rounds this week; <em>${esc(big.company)}</em> led with ${money(big.amount)}</h1><p class="lede">Every round from the four sources, deduplicated, matched to known funds and scored. ${rounds.filter((r)=>r.date>lastVisit).length} are new this week, marked <span class="tag a">new</span>.</p></div>
+ return `<div class="hd hd-net"><div><h1>${money(wsum)} raised in ${week.length} rounds this week; <em>${esc(big.company)}</em> led with ${money(big.amount)}</h1><p class="lede">Every round from the four sources, deduplicated, matched to known funds and scored. ${rounds.filter((r)=>r.date>lastVisit).length} are new this week, marked <span class="tag a">new</span>.</p></div>${netCard('netFeed')}
  ${figs([[money(wsum),'this week',1,dlt(wsum,psum,'vs last week')],[week.length,'rounds',0,dlt(week.length,prevW.length,'vs last week')],[firstPairs,'first-time pairings'],[rounds.length,'rounds on file']])}</div>
  ${card('Capital announced per month',`<div class="fig" id="fWeek" style="min-height:230px"><svg role="img" aria-label="Capital announced per month, last 24 months"></svg></div><div class="legend"><span>${mk('var(--ink2)')}Monthly total</span><span>${mk('var(--acc)')}This month so far</span><span><i class="ln"></i>3-month average</span></div>`,'Last 24 months, every source. Hover a month for its largest rounds.')}
  <section class="card flush"><div class="ch"><div class="tools" style="flex:1"><input class="grow" id="fq" type="search" placeholder="Filter by company, fund, country" value="${esc(ST.feed.q)}" aria-label="Filter rounds">
@@ -404,7 +437,7 @@ V.feed={crumb:'/feed',html(){const week=rounds.filter((r)=>r.date>addD(TODAY,-8)
  <select id="fst" aria-label="Stage"><option value="">All stages</option>${STAGES.map((s)=>`<option${ST.feed.stage===s?' selected':''}>${s}</option>`).join('')}</select>${segWin(ST.feed.win,'fw')}<button type="button" id="fcsv">Copy CSV</button></div></div>
  <div class="scroll"><table class="stack"><thead><tr id="fh"></tr></thead><tbody id="fb"></tbody></table></div><p class="empty" id="fe" hidden style="padding:22px 14px">No rounds match.</p><div class="pager" id="fp"></div></section>
  <p class="small">Score: chance of raising the next round within 12 to 18 months. Cohesion: earlier shared rounds among the round's funds. Sources: ${SRC.map((s,i)=>mk(`var(${['--c1','--c2','--c3','--c0'][i]})`)+esc(s)).join(' &nbsp; ')}. Buzz is not part of the score.</p>`},
- after(){fig('fWeek',(s,w,h)=>{const m={l:44,r:10,t:22,b:26};const N=24;const WK=[...Array(N)].map((_,i)=>{const st=addM(TODAY.slice(0,8)+'01',-(N-1-i));const en=addM(st,1);const l=rounds.filter((r)=>r.date>=st&&r.date<en).sort((a,b)=>b.amount-a.amount);return {end:st,l,t:l.reduce((a,r)=>a+r.amount,0)}});
+ after(){startNetCard('netFeed');fig('fWeek',(s,w,h)=>{const m={l:44,r:10,t:22,b:26};const N=24;const WK=[...Array(N)].map((_,i)=>{const st=addM(TODAY.slice(0,8)+'01',-(N-1-i));const en=addM(st,1);const l=rounds.filter((r)=>r.date>=st&&r.date<en).sort((a,b)=>b.amount-a.amount);return {end:st,l,t:l.reduce((a,r)=>a+r.amount,0)}});
   const top=niceMax(Math.max(...WK.map((x)=>x.t))*1.08);const bw=(w-m.l-m.r)/N;const Y=(v)=>h-m.b-(h-m.t-m.b)*v/top;const ma=WK.map((x,i)=>i<2?null:(WK[i].t+WK[i-1].t+WK[i-2].t)/3);
   const grid=[0,top/2,top].map((v)=>`<line x1="${m.l}" x2="${w-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v?'var(--line)':'var(--ink)'}"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${money(v)}</text>`).join('');
   const bars=WK.map((x,i)=>x.t?`<rect x="${m.l+i*bw+1}" y="${Y(x.t)}" width="${Math.max(bw-2,1)}" height="${h-m.b-Y(x.t)}" ${i===N-1?`class="hl" fill="url(#hlg-fWeek)"`:`fill="var(--ink2)" fill-opacity=".55"`}/>`:'').join('');

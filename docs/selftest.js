@@ -51,6 +51,8 @@
   checks.push({ name: 'readout-latest', run: ({ view }) => { const ids = (CH[view] || []).concat(view.startsWith('company-') ? ['cHist'] : []); for (const id of ids) { const el = document.getElementById(id); if (!el) return 'no #' + id; const r = el.previousElementSibling; if (!r || !r.classList.contains('readout') || !r.textContent.startsWith('Latest · ')) return '#' + id + ' readout missing or not "Latest · …"'; } return true; } });
   checks.push({ name: 'one-highlight', run: ({ view }) => { const ids = (CH[view] || []).concat(view.startsWith('company-') ? ['cHist'] : []); for (const id of ids) { const n = document.querySelectorAll('#' + id + ' .hl').length; if (n !== 1) return '#' + id + ' has ' + n + ' .hl'; } return true; } });
 
+  checks.push({ name: 'netcard', run: ({ view }) => { if (view !== 'feed') return true; const c = app().querySelector('.netcard canvas'); if (!c) return 'no .netcard canvas'; const n = window.__netcard; if (!n || n.labels.length !== 3) return 'labels ' + (n && n.labels.length); if (matchMedia('(prefers-reduced-motion: reduce)').matches && n.frames !== 1) return 'reduced motion drew ' + n.frames + ' frames'; const r = c.getBoundingClientRect(); return (r.width > 120 && r.height >= 200) || 'canvas ' + r.width + 'x' + r.height; } });
+
   const go = async (hash, ms) => {
     if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange'));
     else location.hash = hash;
