@@ -205,7 +205,7 @@ main{counter-reset:fig}
 (async()=>{
 const $s=(id)=>document.getElementById(id);
 // =====================================================================  data: real rounds from data.json, else the fictional sample market
-const LIVE=await fetch('data.json',{cache:'no-cache'}).then((r)=>r.ok?r.json():null).catch(()=>null);
+const LIVE=/[?&]nodata/.test(location.search)?null:await fetch('data.json',{cache:'no-cache'}).then((r)=>r.ok?r.json():null).catch(()=>null);
 document.documentElement.dataset.mode=LIVE?'live':'sample';
 const TODAY=LIVE?LIVE.as_of:'2026-12-08';
 let seed=20261208;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -629,6 +629,7 @@ $('kbtn').onclick=openPal;document.addEventListener('keydown',(e)=>{if((e.metaKe
 $('palq').oninput=()=>{palSel=0;palDraw()};$('palq').onkeydown=(e)=>{if(e.key==='ArrowDown'){palSel=Math.min(palSel+1,palRes.length-1);palDraw();e.preventDefault()}else if(e.key==='ArrowUp'){palSel=Math.max(palSel-1,0);palDraw();e.preventDefault()}else if(e.key==='Enter'){palGo(palRes[palSel]);e.preventDefault()}};
 $('pall').onclick=(e)=>{const li=e.target.closest('li[data-n]');if(li)palGo(palRes[+li.dataset.n])};pal.onclick=(e)=>{if(e.target===pal)pal.close()};
 render();
+if(/[?&]selftest/.test(location.search)){const t=document.createElement('script');t.src='selftest.js';document.body.append(t)}
 })();
 </script>
 </body>
