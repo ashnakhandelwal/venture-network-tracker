@@ -298,7 +298,7 @@ const CO=[['Quietline AI','AI infrastructure','US'],['Northwind Compute','AI inf
 ['Parallax Defense','Defense','US'],['Harrow Systems','Defense','UK'],['Ostrava Systems','Defense','US'],['Corvid Security','Defense','US'],
 ['Chaipoint Labs','Consumer','India'],['Hearthline','Consumer','US'],['Amberleaf Foods','Consumer','India'],['Pebblebrook','Consumer','UK'],
 ['Saffron Rails','Logistics','India'],['Tern Freight','Logistics','US'],['Tallowfield','Logistics','Germany']];
-if(LIVE)$s('stamp').remove();
+if(LIVE)$s('stamp').remove(); // live data: no sidebar box (the SAMPLE box stays only for the fictional fallback)
 const iso=(d)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const day=(s)=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const addM=(s,m)=>{const d=day(s);d.setMonth(d.getMonth()+Math.trunc(m));d.setDate(d.getDate()+Math.round((m%1)*30));return iso(d)};
