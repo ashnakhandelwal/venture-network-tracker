@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Venture Network Tracker</title>
-<meta name="claude:search" content="A working prototype of a startup funding and investor network tracker on fictional sample data: a scored deal feed, company and investor pages, a co-investment network map with a time scrubber and path finder, a who-to-pitch tool for founders, company comparison, a watchlist, market pulse, research charts with a score lab, a data pipeline view, a weekly digest and plain-English queries. Square, flat, hairline-ruled console in ink and cobalt with monospaced figures. Also called a VC deal tracker, venture database or investor network map.">
+<meta name="claude:search" content="A working prototype of a startup funding and investor network tracker on fictional sample data: a scored deal feed, company and investor pages, a co-investment network map with a time scrubber and path finder, a who-to-pitch tool for founders, company comparison, a watchlist, market pulse, research charts with a score lab, a data pipeline view and plain-English queries. Square, flat, hairline-ruled console in ink and cobalt with monospaced figures. Also called a VC deal tracker, venture database or investor network map.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
 <style>
@@ -174,9 +174,6 @@ td.co a{color:var(--ink);font-weight:600}
 .pager{display:flex;align-items:center;gap:10px;justify-content:flex-end;padding:10px 14px;font:13px var(--sans);color:var(--ink3)}
 .pager button{min-height:32px}
 .opener{border:1px solid var(--line);background:var(--sunk);padding:12px 14px;font-size:14px;line-height:1.6}
-.digest{max-width:720px;margin:0 auto;border:1px solid var(--line);background:var(--raise);padding:clamp(20px,4vw,44px)}
-.digest h1{font-size:clamp(26px,3.2vw,36px)}.digest h2{margin:24px 0 6px}
-.digest p,.digest li{font-size:15.5px;line-height:1.65}
 .formula{font:15px var(--mono);text-align:center;margin:12px 0;color:var(--ink)}
 .formula sub{font-size:11px}
 .cmp{display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));gap:18px}
@@ -669,18 +666,6 @@ V.pipeline={crumb:'/pipeline',html(){const bySrc=SRC.map((s)=>[s,rounds.filter((
  <div class="g2">${card('Review queue',`<div class="scroll"><table class="stack"><thead><tr><th>Company</th><th>Round</th><th class="n">Confidence</th><th>Check</th></tr></thead><tbody>${review.slice(0,12).map((r)=>`<tr><td class="co" data-l="Company">${cl(companies[r.cs])}</td><td class="m" data-l="Round">${esc(r.stage)} ${money(r.amount)}</td><td class="n" data-l="Confidence">${r.conf.toFixed(2)}</td><td data-l="Check"><span class="tag w">${r.inv.length>2?'lead vs participants':'round size'}</span></td></tr>`).join('')}</tbody></table></div>`,null,'flush')}
  ${card('Form D only, investors not named',`<div class="hatchbox" style="margin-bottom:12px"><b>FORM D</b> Filed with the SEC, often before any press. Investors stay blank until a news source names them.</div><div class="rows">${formD.map((r)=>`<span>${cl(companies[r.cs])}</span><span class="small m">${esc(r.stage)}</span><em>${money(r.amount)} · ${fmtDay(r.date)}</em>`).join('')||'<span class="small">None</span>'}</div>`)}</div>`}};
 
-V.digest={crumb:'/digest',html(){const week=rounds.filter((r)=>r.date>addD(TODAY,-8)).sort((a,b)=>b.amount-a.amount);const wsum=week.reduce((s,r)=>s+r.amount,0);const act={};for(const r of week)for(const k of r.inv)act[k]=(act[k]||0)+1;const topF=Object.entries(act).sort((a,b)=>b[1]-a[1])[0];
- const rising=Object.entries(momentum).filter((x)=>x[1]!=null).sort((a,b)=>b[1]-a[1])[0];const newP=[];for(const r of week)for(let i=0;i<r.inv.length;i++)for(let j=i+1;j<r.inv.length;j++){const e=G.edges.get(ek(r.inv[i],r.inv[j]));if(e&&e.rounds[0]===r)newP.push([r.inv[i],r.inv[j],r])}
- const watchC=Object.values(companies).filter((c)=>!week.includes(c.last)).sort((a,b)=>SK(b)-SK(a)).slice(0,3);
- return `<article class="digest"><p class="small m">weekly digest · week ending ${fmtDay(TODAY)} · ${LIVE?'live edition':'sample edition'}</p><h1>${money(wsum)} across ${week.length} rounds; ${topF?esc(FI[topF[0]].name)+' was the busiest fund':'a quiet week'}</h1><div class="rule"><i></i><s></s></div>
- <p>${week.length?`The largest raise was ${cl(companies[week[0].cs])}’s ${money(week[0].amount)} ${esc(week[0].stage)}${week[0].lead?', led by '+fl(week[0].lead):''}.${topF?` ${esc(FI[topF[0]].name)} joined ${topF[1]} of the ${week.length} rounds.`:''}`:'No rounds were announced this week.'}</p>
- <h2>The rounds</h2><ul>${week.map((r)=>`<li>${cl(companies[r.cs])} (${esc(r.sector)}${r.country?', '+esc(r.country):''}): <span class="m">${money(r.amount)}</span> ${esc(r.stage)}${r.lead?', led by '+fl(r.lead):', investors not yet named'}${r.inv.length>1?' with '+r.inv.slice(1).map(fl).join(', '):''}.</li>`).join('')}</ul>
- <h2>New pairings</h2><p>${newP.length?newP.slice(0,5).map(([a,b,r])=>`${fl(a)} and ${fl(b)} invested together for the first time, in ${cl(companies[r.cs])}`).join('. ')+'.':'No first-time pairings this week.'}</p>
- <h2>Sector to watch</h2><p>${rising?`${esc(rising[0])} money is up ${Math.round(rising[1]*100)}% over the last two quarters versus the two before.`:'No sector has enough history yet.'}</p>
- <h2>Likely to raise next</h2><p>${SCORE_OK?`Highest scores among companies that did not raise this week: ${watchC.map((c)=>`${cl(c)} (${c.score})`).join(', ')}.`:'Held back. '+esc(HELD)}</p>
- <p class="small">${LIVE?'Written from the database. Every round links to its source story.':'Written by the model from the database. Scores use placeholder weights.'}</p><div class="tools"><button type="button" id="dCopy">Copy as text</button></div></article>`},
- after(){$('dCopy').onclick=()=>copy(document.querySelector('.digest').innerText,'Digest copied')}};
-
 const QUESTIONS=['Which funds co-invest most often with Monsoon Ventures?','Largest AI infrastructure rounds in 2026','Which sectors grew fastest over the last two quarters?','Who are the biggest connectors in the network?','Which fintech companies are most likely to raise next?','Rounds over $50M in the US'];
 const answer=(text)=>{const t=text.toLowerCase();const fund=FIDS.find((k)=>t.includes(FI[k].name.toLowerCase()))||FIDS.find((k)=>t.includes(FI[k].name.split(' ')[0].toLowerCase())&&FI[k].name.split(' ')[0].length>4);
  const sector=SECTORS.find((s)=>t.includes(s.toLowerCase())||(s==='AI infrastructure'&&/\bai\b/.test(t)));const stage=STAGES.find((s)=>t.includes(s.toLowerCase()));const year=(t.match(/\b(202[3-6])\b/)||[])[1];const country=['India','US','UK','Germany'].find((c)=>new RegExp('\\b'+c.toLowerCase()+'\\b').test(t));
@@ -700,7 +685,7 @@ V.ask={crumb:'/tools/ask',html(){return `<div class="hd"><div><h1>Ask the data i
  $('askF').onsubmit=(e)=>{e.preventDefault();run($('askQ').value)};document.querySelectorAll('[data-q]').forEach((b)=>b.onclick=()=>run(QUESTIONS[+b.dataset.q]));run(ST.ask)}};
 
 // =====================================================================  nav, palette, router
-const NAV=[['Market',[['feed','Deal feed'],['pulse','Market pulse'],['network','Network map']]],['Directory',[['companies','Companies'],['investors','Investors'],['watchlist','Watchlist']]],['Tools',[['pitch','Who to pitch'],['compare','Compare'],['ask','Ask the data']]],['Research',[['research','Research'],['pipeline','Pipeline'],['digest','Weekly digest']]]];
+const NAV=[['Market',[['feed','Deal feed'],['pulse','Market pulse'],['network','Network map']]],['Directory',[['companies','Companies'],['investors','Investors'],['watchlist','Watchlist']]],['Tools',[['pitch','Who to pitch'],['compare','Compare'],['ask','Ask the data']]],['Research',[['research','Research'],['pipeline','Pipeline']]]];
 let curView='feed';
 {const latest=[...rounds].reverse().slice(0,18);const item=(r)=>`<a href="#company-${r.cs}"><i style="--c:${sc(r.sector)}"></i><b>${esc(r.company.toUpperCase())}</b> ${esc(r.stage)} <em>${money(r.amount)}</em>${r.lead?' · '+esc(FI[r.lead].name):''}</a>`;
  $('tape').innerHTML=`<div>${latest.map(item).join('')}<span aria-hidden="true" style="display:contents">${latest.map(item).join('')}</span></div>`}

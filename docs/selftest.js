@@ -6,7 +6,7 @@
   addEventListener('error', (e) => errors.push(String(e.message || e)));
   addEventListener('unhandledrejection', (e) => errors.push('rejection: ' + String(e.reason)));
   const checks = (window.__checks = window.__checks || []);
-  const views = ['feed', 'pulse', 'network', 'companies', 'investors', 'watchlist', 'pitch', 'compare', 'ask', 'research', 'pipeline', 'digest'];
+  const views = ['feed', 'pulse', 'network', 'companies', 'investors', 'watchlist', 'pitch', 'compare', 'ask', 'research', 'pipeline'];
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const app = () => document.getElementById('app');
   const BAD = /\b(NaN|undefined)\b|[$+\-−]Infinity|Infinity\s?[%xBMK]/; // a company may be named Infinity
@@ -82,6 +82,8 @@
   checks.push({ name: 'rounded-chrome', run: ({ view }) => { const card = app().querySelector('.card'), btn = document.getElementById('themeBtn'), mk = app().querySelector('.mk'); const r = (el) => el ? parseFloat(getComputedStyle(el).borderTopLeftRadius) : NaN; if (card && !(r(card) >= 4 && r(card) <= 6)) return 'card radius ' + r(card); if (!(r(btn) >= 4 && r(btn) <= 6)) return 'button radius ' + r(btn); if (mk && r(mk) !== 0) return 'sector marker radius ' + r(mk); return true; } });
   checks.push({ name: 'logos', run: ({ view }) => { if (view !== 'feed') return true; for (const tr of app().querySelectorAll('#fb tr[data-cs]')) { const lg = tr.querySelector('.logo'); if (!lg) return 'row without a logo tile'; const img = lg.querySelector('img'), web = tr.dataset.web; if (web) { if (!img || img.getAttribute('src') !== 'https://' + web + '/favicon.ico') return 'website row without its favicon'; } else if (img) return 'favicon on a row with no website'; if (!/^[A-Z0-9]$/.test(lg.dataset.l || '')) return 'logo tile has no letter'; } return true; } });
   checks.push({ name: 'week-cards', run: ({ view }) => { if (view !== 'feed') return true; const wk = app().querySelector('.wk'); const quiet = /[?&]today=/.test(location.search); if (quiet) return !wk || 'this-week strip shown in a quiet week'; if (!wk) return 'no this-week strip'; const n = wk.querySelectorAll('.rc').length; if (n < 1 || n > 4) return n + ' cards'; return [...wk.querySelectorAll('.rc')].every((c) => c.querySelector('.logo') && /\$/.test(c.textContent)) || 'card missing logo or amount'; } });
+
+  checks.push({ name: 'no-digest', run: () => !document.querySelector('a[href="#digest"]') || 'weekly digest still linked' });
 
   const go = async (hash, ms) => {
     if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange'));
