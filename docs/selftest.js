@@ -6,6 +6,9 @@
   addEventListener('error', (e) => errors.push(String(e.message || e)));
   addEventListener('unhandledrejection', (e) => errors.push('rejection: ' + String(e.reason)));
   const checks = (window.__checks = window.__checks || []);
+  let DATA = null; if (!/[?&]nodata/.test(location.search)) fetch('data.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => (DATA = d)).catch(() => {});
+  const TODAY_T = () => (/[?&]today=(\d{4}-\d{2}-\d{2})/.exec(location.search) || [])[1] || (DATA && DATA.as_of);
+  const addDays = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   const views = ['feed', 'pulse', 'network', 'companies', 'investors', 'watchlist', 'pitch', 'compare', 'ask', 'research', 'pipeline'];
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const app = () => document.getElementById('app');
@@ -84,6 +87,15 @@
   checks.push({ name: 'week-cards', run: ({ view }) => { if (view !== 'feed') return true; const wk = app().querySelector('.wk'); const quiet = /[?&]today=/.test(location.search); if (quiet) return !wk || 'this-week strip shown in a quiet week'; if (!wk) return 'no this-week strip'; const n = wk.querySelectorAll('.rc').length; if (n < 1 || n > 4) return n + ' cards'; return [...wk.querySelectorAll('.rc')].every((c) => c.querySelector('.logo') && /\$/.test(c.textContent)) || 'card missing logo or amount'; } });
 
   checks.push({ name: 'no-digest', run: () => !document.querySelector('a[href="#digest"]') || 'weekly digest still linked' });
+
+  // Review fixes: link previews, debt out of the chart and the score, small-base deltas, footer.
+  checks.push({ name: 'link-preview', run: () => { const og = document.querySelector('meta[property="og:description"]'), d = document.querySelector('meta[name="description"]'), t = document.querySelector('meta[property="og:title"]'); if (!og || !d || !t) return 'missing description / og tags'; const bad = [...document.querySelectorAll('meta')].find((m) => /fictional|sample data/i.test(m.content || '')); return !bad || 'meta still says: ' + bad.content.slice(0, 60); } });
+  checks.push({ name: 'stamp-hidden-live', run: () => { if (!DATA) return true; const st = document.getElementById('stamp'); return !st || st.hidden || !st.getClientRects().length || 'SAMPLE box visible on live data'; } });
+  checks.push({ name: 'chart-no-debt', run: ({ view }) => { if (view !== 'feed' || !DATA) return true; const ro = document.querySelector('#fWeek') && document.querySelector('#fWeek').parentNode.querySelector('.readout'); if (!ro) return 'no chart readout'; const m = /in (\d+) rounds?/.exec(ro.textContent); if (!m) return 'readout "' + ro.textContent + '"'; const mon = TODAY_T().slice(0, 7); const want = DATA.rounds.filter((r) => r.date.slice(0, 7) === mon && r.date <= TODAY_T() && r.stage !== 'Debt').length; return +m[1] === want || 'chart says ' + m[1] + ' rounds this month, data has ' + want + ' equity rounds'; } });
+  checks.push({ name: 'debt-unscored', run: ({ view }) => { if (view !== 'feed' || !DATA) return true; for (const tr of app().querySelectorAll('#fb tr')) { const st = tr.querySelector('td[data-l="Stage"]'); if (st && st.textContent.trim() === 'Debt' && tr.querySelector('td[data-l^="Score"] .sc')) return 'a debt round shows a score'; } return true; } });
+  checks.push({ name: 'small-base-delta', run: ({ view }) => { if (view !== 'feed' || !DATA) return true; const t = TODAY_T(); const prev = DATA.rounds.filter((r) => r.date > addDays(t, -15) && r.date <= addDays(t, -8) && r.stage !== 'Debt').length; const deltas = [...app().querySelectorAll('.figs > div')].slice(0, 2).filter((x) => x.querySelector('i.d')).length; return prev >= 5 || deltas === 0 || 'week-over-week change shown on a base of ' + prev + ' rounds'; } });
+  checks.push({ name: 'footer-no-cohesion', run: ({ view }) => view !== 'feed' || !/Cohesion:/.test(app().textContent) || 'feed footer still explains Cohesion' });
+  checks.push({ name: 'coin-flip-note', run: () => { const h = app().querySelector('#how'); if (!h || !DATA) return true; const bt = (DATA.gates.score_model || {}).backtest || {}; if (!(bt.auc < 0.5)) return true; return /below a coin flip/i.test(h.textContent) || 'explainer does not say the score is below a coin flip'; } });
 
   const go = async (hash, ms) => {
     if (location.hash === hash) dispatchEvent(new HashChangeEvent('hashchange'));
